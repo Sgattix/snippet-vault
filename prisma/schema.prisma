@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id                Int       @id @default(autoincrement())
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  email             String    @unique
+  hash              String
+  username          String    @unique
+  firstName         String?
+  lastName          String?
+  snippets          Snippet[]
+  verificationCode  String?
+  refreshToken      String?   @db.Text // Deprecated: kept for backwards compatibility
+  lastSyncedAt      DateTime  @default(now())
+  exportedAt        DateTime?
+  snippetVersions   SnippetVersion[]
+  sharedSnippets    SnippetShare[]
+  devices           Device[]
+}
+
+model Snippet {
+  id                String   @id @default(uuid())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  title             String
+  description       String?
+  code              String   @db.Text
+  language          String
+  category          String?
+  tags              SnippetTag[]
+  isFavourite       Boolean? @default(false)
+  authorid          Int
+  author            User     @relation(fields: [authorid], references: [id], onDelete: Cascade)
+  versions          SnippetVersion[]
+  shares            SnippetShare[]
+  clientVersion     Int      @default(1)
+  lastModifiedBy    Int      @default(0)
+  syncStatus        String   @default("synced")
+  conflictData      String?  @db.Text
+}
+
+model SnippetVersion {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  snippetId   String
+  snippet     Snippet  @relation(fields: [snippetId], references: [id], onDelete: Cascade)
+  code        String   @db.Text
+  title       String
+  description String?
+  changedBy   Int
+  user        User     @relation(fields: [changedBy], references: [id], onDelete: Cascade)
+  changeNote  String?
+  versionNumber Int
+}
+
+model SnippetShare {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  snippetId   String
+  snippet     Snippet  @relation(fields: [snippetId], references: [id], onDelete: Cascade)
+  sharedBy    Int
+  user        User     @relation(fields: [sharedBy], references: [id], onDelete: Cascade)
+  shareToken  String   @unique
+  isPublic    Boolean  @default(false)
+  expiresAt   DateTime?
+  accessLevel String   @default("read")
+}
+
+model Tag {
+  id       Int          @id @default(autoincrement())
+  name     String       @unique
+  snippets SnippetTag[]
+}
+
+model Device {
+  id                String   @id @default(uuid())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  userId            Int
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name              String   // Device name (e.g., "Chrome on Windows", "Safari on iPhone")
+  deviceHash        String   @unique // Hash of device fingerprint
+  refreshTokenHash  String   @unique // Hash of refresh token for uniqueness check
+  refreshToken      String   @db.Text // Actual refresh token
+  ipAddress         String?
+  userAgent         String?
+  isActive          Boolean  @default(true)
+  lastUsedAt        DateTime @default(now())
+  expiresAt         DateTime // When this device session expires
+  
+  @@index([userId])
+}
+
+model SnippetTag {
+  id        Int     @id @default(autoincrement())
+  snippetId String
+  tagId     Int
+  snippet   Snippet @relation(fields: [snippetId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([snippetId, tagId])
+}

@@ -1,0 +1,80 @@
+<head>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100..900;1,100..900&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<div
+  style="
+    background-color: #f4f4f4;
+    font-family: 'Poppins', sans-serif;
+    color: #333;
+    line-height: 1.5;
+    width: 100%;
+    min-height: 150vh;
+    height: max-content;
+    display: grid;
+  "
+  class="email-container"
+>
+  <div
+    style="
+      width: 600px;
+      margin: 20px auto;
+      background: #fff;
+      padding: 50px;
+      border-radius: 40px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    "
+  >
+    <header
+      style="
+        border-bottom: 1px solid #dadada;
+        display: flex;
+        align-items: center;
+        padding: 15px 0;
+      "
+    >
+      <div
+        style="
+          border-radius: 100%;
+          background-color: #4649ff;
+          height: 50px;
+          width: 50px;
+          margin-right: 25px;
+        "
+      ></div>
+      <h2>SnippetVault</h2>
+    </header>
+    <h1 style="color: #333">
+      New Login Detected on <strong>SnippetVault</strong> 👋
+    </h1>
+    <p>Hi {{firstName}},</p>
+    <p>
+      We noticed a new login to your SnippetVault account from a new device.
+      Here are the details:
+    </p>
+    <ul>
+      <li><strong>Device:</strong> {{deviceName}}</li>
+      <li><strong>IP Address:</strong> {{ipAddress}}</li>
+      <li><strong>Time:</strong> {{timestamp}}</li>
+    </ul>
+    <h3>If this was you, you can safely ignore this email.</h3>
+  </div>
+  <div
+    style="text-align: center; margin-top: 20px; font-size: 12px; color: #999"
+  >
+    <p>&copy; SnippetVault. All rights reserved.</p>
+  </div>
+  <style>
+    p {
+      font-size: 1.2em;
+    }
+
+    h3 {
+      font-size: 1.3em;
+    }
+  </style>
+</div>
