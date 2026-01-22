@@ -1,0 +1,101 @@
+import { Button } from "@/components/ui/button";
+import { Copy, EditIcon, BoltIcon, Trash2, Check, X } from "lucide-react";
+import { VersionHistory } from "../VersionHistory";
+import { ShareManagement } from "../ShareManagement";
+
+interface SnippetEditorActionsProps {
+  snippetId: string;
+  isEditingInPlace: boolean;
+  onCopy: () => void;
+  onStartEdit: () => void;
+  onEditAllDetails: () => void;
+  onSaveEdit: () => void;
+  onCancelEdit: () => void;
+  onDelete: () => void;
+}
+
+export function SnippetEditorActions({
+  snippetId,
+  isEditingInPlace,
+  onCopy,
+  onStartEdit,
+  onEditAllDetails,
+  onSaveEdit,
+  onCancelEdit,
+  onDelete,
+}: SnippetEditorActionsProps) {
+  return (
+    <div className="flex gap-2 flex-shrink-0">
+      <Button
+        variant="outline"
+        size="icon"
+        onClick={onCopy}
+        className="hover:bg-green-50 dark:hover:bg-green-950 hover:text-green-600 transition-colors"
+        title="Copy code"
+      >
+        <Copy className="w-4 h-4" />
+      </Button>
+
+      {!isEditingInPlace && (
+        <>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={onStartEdit}
+            title="Edit code directly"
+            className="hover:bg-blue-50 dark:hover:bg-blue-950 hover:text-blue-600 transition-colors"
+          >
+            <EditIcon className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={onEditAllDetails}
+            title="Edit all details"
+            className="hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 transition-colors"
+          >
+            <BoltIcon className="w-4 h-4" />
+          </Button>
+        </>
+      )}
+
+      {isEditingInPlace && (
+        <>
+          <Button
+            size="icon"
+            onClick={onSaveEdit}
+            className="bg-green-600 hover:bg-green-700 hover:scale-110 transition-transform"
+            title="Save changes"
+          >
+            <Check className="w-4 h-4" />
+          </Button>
+          <Button
+            variant="destructive"
+            size="icon"
+            onClick={onCancelEdit}
+            title="Cancel edit"
+            className="hover:scale-110 transition-transform"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        </>
+      )}
+
+      {!isEditingInPlace && (
+        <>
+          <VersionHistory snippetId={snippetId} />
+          <ShareManagement snippetId={snippetId} />
+          <Button
+            variant="destructive"
+            size="icon"
+            onClick={onDelete}
+            className="hover:scale-110 transition-transform"
+            title="Delete snippet"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}

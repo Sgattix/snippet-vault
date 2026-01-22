@@ -6,8 +6,14 @@ import {
   ReactNode,
   useMemo,
   useCallback,
+  useState,
+  useEffect,
 } from "react";
-import { useSnippetsStorage } from "@/hooks/useSnippetsStorage";
+import {
+  useHybridStorage,
+  SyncStatus,
+  ConflictResolution,
+} from "@/hooks/useHybridStorage";
 import { useSnippetFilters, SortOption } from "@/hooks/useSnippetFilters";
 import { toast } from "sonner";
 import {
@@ -15,14 +21,17 @@ import {
   CreateSnippetInput,
   UpdateSnippetInput,
 } from "@/types/snippet";
+import { MigrationConflictDialog } from "@/components/MigrationConflictDialog";
 
 interface SnippetsContextType {
   snippets: Snippet[];
-  createSnippet: (input: CreateSnippetInput) => void;
-  updateSnippet: (id: string, updates: UpdateSnippetInput) => void;
-  deleteSnippet: (id: string) => void;
+  createSnippet: (input: CreateSnippetInput) => Promise<void>;
+  updateSnippet: (id: string, updates: UpdateSnippetInput) => Promise<void>;
+  deleteSnippet: (id: string) => Promise<void>;
   getSnippetById: (id: string) => Snippet | undefined;
   isLoading: boolean;
+  syncStatus: SyncStatus;
+  syncWithCloud: () => Promise<void>;
 
   filteredSnippets: Snippet[];
   searchQuery: string;
@@ -39,58 +48,76 @@ interface SnippetsContextType {
   clearAllFilters: () => void;
   exportSnippets: () => void;
   importSnippets: (file: File) => void;
+  
+  currentPage: number;
+  totalPages: number;
+  totalItems: number;
+  setPage: (page: number) => void;
 }
 
 const SnippetsContext = createContext<SnippetsContextType | undefined>(
-  undefined
+  undefined,
 );
 
 export function SnippetsProvider({ children }: { children: ReactNode }) {
-  const storage = useSnippetsStorage();
+  const storage = useHybridStorage();
   const filters = useSnippetFilters();
+  const [showConflictDialog, setShowConflictDialog] = useState(false);
+  const [conflictData, setConflictData] = useState<{
+    localSnippets: Snippet[];
+    cloudSnippets: Snippet[];
+  } | null>(null);
+
+  // Monitor storage for conflicts and show dialog when detected
+  useEffect(() => {
+    if (storage.conflictData) {
+      setConflictData(storage.conflictData);
+      setShowConflictDialog(true);
+    }
+  }, [storage.conflictData]);
 
   const filteredSnippets = useMemo(
     () => filters.filterAndSortSnippets(storage.snippets),
-    [storage.snippets, filters.filterAndSortSnippets]
+    [storage.snippets, filters.filterAndSortSnippets],
   );
 
   const createSnippet = useCallback(
-    (input: CreateSnippetInput) => {
+    async (input: CreateSnippetInput) => {
       try {
-        storage.createSnippet(input);
+        await storage.createSnippet(input);
         toast.success("Snippet created successfully");
       } catch (error) {
         toast.error("Failed to create snippet");
         console.error(error);
       }
     },
-    [storage]
+    [storage],
   );
 
   const updateSnippet = useCallback(
-    (id: string, updates: UpdateSnippetInput) => {
+    async (id: string, updates: UpdateSnippetInput) => {
       try {
-        storage.updateSnippet(id, updates);
+        await storage.updateSnippet(id, updates);
         toast.success("Snippet updated successfully");
       } catch (error) {
         toast.error("Failed to update snippet");
         console.error(error);
       }
     },
-    [storage]
+    [storage],
   );
 
   const deleteSnippet = useCallback(
-    (id: string) => {
+    async (id: string) => {
       try {
-        storage.deleteSnippet(id);
+        await storage.deleteSnippet(id);
         toast.success("Snippet deleted successfully");
       } catch (error) {
         toast.error("Failed to delete snippet");
         console.error(error);
       }
     },
-    [storage]
+    [storage],
   );
 
   const exportSnippets = useCallback(() => {
@@ -116,7 +143,7 @@ export function SnippetsProvider({ children }: { children: ReactNode }) {
     (file: File) => {
       try {
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
           try {
             const content = e.target?.result as string;
             const imported = JSON.parse(content) as Snippet[];
@@ -134,12 +161,12 @@ export function SnippetsProvider({ children }: { children: ReactNode }) {
                 s.language &&
                 s.createdAt &&
                 s.updatedAt &&
-                Array.isArray(s.tags)
+                Array.isArray(s.tags),
             );
 
             if (!validSnippets) {
               throw new Error(
-                "Invalid snippet data structure - missing required fields"
+                "Invalid snippet data structure - missing required fields",
               );
             }
 
@@ -153,12 +180,12 @@ export function SnippetsProvider({ children }: { children: ReactNode }) {
             }
 
             // Import all at once, preserving original IDs and timestamps
-            storage.bulkImportSnippets(newSnippets);
+            await storage.bulkImportSnippets(newSnippets);
 
             toast.success(
               `Imported ${newSnippets.length} snippet${
                 newSnippets.length !== 1 ? "s" : ""
-              } successfully`
+              } successfully`,
             );
           } catch (error) {
             toast.error("Invalid JSON file or corrupt data");
@@ -171,8 +198,42 @@ export function SnippetsProvider({ children }: { children: ReactNode }) {
         console.error(error);
       }
     },
-    [storage]
+    [storage],
   );
+
+  const handleConflictResolution = useCallback(
+    async (resolution: ConflictResolution) => {
+      try {
+        // Call migrateToCloud again with the resolution
+        const result = await storage.migrateToCloud(
+          conflictData?.localSnippets || [],
+          resolution
+        );
+        
+        // Clear conflict data
+        setConflictData(null);
+        setShowConflictDialog(false);
+        
+        if (!result?.conflict) {
+          toast.success("Migration completed successfully");
+        }
+      } catch (error) {
+        toast.error("Failed to resolve conflict");
+        console.error(error);
+      }
+    },
+    [storage, conflictData],
+  );
+
+  const syncWithCloud = useCallback(async () => {
+    try {
+      await storage.syncWithCloud();
+      toast.success("Synchronized successfully");
+    } catch (error) {
+      toast.error("Error during synchronization");
+      console.error(error);
+    }
+  }, [storage]);
 
   const value = useMemo(
     () => ({
@@ -182,6 +243,8 @@ export function SnippetsProvider({ children }: { children: ReactNode }) {
       deleteSnippet,
       getSnippetById: storage.getSnippetById,
       isLoading: storage.isLoading,
+      syncStatus: storage.syncStatus,
+      syncWithCloud,
 
       filteredSnippets,
       searchQuery: filters.searchQuery,
@@ -198,11 +261,21 @@ export function SnippetsProvider({ children }: { children: ReactNode }) {
       clearAllFilters: filters.clearAllFilters,
       exportSnippets,
       importSnippets,
+      
+      currentPage: storage.currentPage,
+      totalPages: storage.totalPages,
+      totalItems: storage.totalItems,
+      setPage: storage.setPage,
     }),
     [
       storage.snippets,
       storage.isLoading,
+      storage.syncStatus,
       storage.getSnippetById,
+      storage.currentPage,
+      storage.totalPages,
+      storage.totalItems,
+      storage.setPage,
       filteredSnippets,
       filters.searchQuery,
       filters.setSearchQuery,
@@ -216,17 +289,27 @@ export function SnippetsProvider({ children }: { children: ReactNode }) {
       filters.favouritesOnly,
       filters.handleFavouritesToggle,
       filters.clearAllFilters,
+      syncWithCloud,
       createSnippet,
       updateSnippet,
       deleteSnippet,
       exportSnippets,
       importSnippets,
-    ]
+    ],
   );
 
   return (
     <SnippetsContext.Provider value={value}>
       {children}
+      {conflictData && (
+        <MigrationConflictDialog
+          open={showConflictDialog}
+          localSnippets={conflictData.localSnippets}
+          cloudSnippets={conflictData.cloudSnippets}
+          onResolve={handleConflictResolution}
+          onCancel={() => setShowConflictDialog(false)}
+        />
+      )}
     </SnippetsContext.Provider>
   );
 }

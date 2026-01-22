@@ -27,5 +27,9 @@ export function useLocalStorage<T>(key: string, initialValue: T, delay = 300) {
     return () => clearTimeout(t);
   }, [key, state, delay]);
 
-  return [state, setState, isHydrated] as const;
+  return [state, setState, isHydrated] as [
+    T,
+    React.Dispatch<React.SetStateAction<T>>,
+    boolean,
+  ];
 }

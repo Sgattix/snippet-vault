@@ -1,5 +1,7 @@
 import { Snippet } from "@/types/snippet";
 
+/* Deprecated, now using backend API */
+
 const STORAGE_KEY = "snippetvault_snippets";
 
 export function saveSnippets(snippets: Snippet[]): void {

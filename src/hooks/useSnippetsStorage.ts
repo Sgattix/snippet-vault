@@ -3,6 +3,7 @@ import {
   Snippet,
   CreateSnippetInput,
   UpdateSnippetInput,
+  generateUUID,
 } from "@/types/snippet";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 
@@ -20,7 +21,7 @@ export function useSnippetsStorage(): UseSnippetsStorageReturn {
   const [snippets, setSnippets, isHydrated] = useLocalStorage<Snippet[]>(
     "snippetvault_snippets",
     [],
-    300
+    300,
   );
 
   const isLoading = !isHydrated;
@@ -29,7 +30,7 @@ export function useSnippetsStorage(): UseSnippetsStorageReturn {
     (input: CreateSnippetInput) => {
       const newSnippet: Snippet = {
         ...input,
-        id: Date.now().toString(),
+        id: generateUUID(), // Generate UUID immediately for local snippets
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -37,7 +38,7 @@ export function useSnippetsStorage(): UseSnippetsStorageReturn {
       setSnippets((prev) => [...prev, newSnippet]);
       return newSnippet;
     },
-    [setSnippets]
+    [setSnippets],
   );
 
   const updateSnippet = useCallback(
@@ -55,25 +56,25 @@ export function useSnippetsStorage(): UseSnippetsStorageReturn {
                 ...updates,
                 updatedAt: new Date().toISOString(),
               }
-            : s
+            : s,
         );
       });
     },
-    [setSnippets]
+    [setSnippets],
   );
 
   const deleteSnippet = useCallback(
     (id: string) => {
       setSnippets((prev) => prev.filter((s) => s.id !== id));
     },
-    [setSnippets]
+    [setSnippets],
   );
 
   const getSnippetById = useCallback(
     (id: string) => {
       return snippets.find((s) => s.id === id);
     },
-    [snippets]
+    [snippets],
   );
 
   const bulkImportSnippets = useCallback(
@@ -89,7 +90,7 @@ export function useSnippetsStorage(): UseSnippetsStorageReturn {
         return [...prev, ...newSnippets];
       });
     },
-    [setSnippets]
+    [setSnippets],
   );
 
   return {

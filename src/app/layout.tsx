@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { SnippetsProvider } from "@/context/SnippetsContext";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { SessionProvider } from "next-auth/react";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -19,10 +21,14 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <SnippetsProvider>
-          <Toaster position="bottom-right" richColors />
-          {children}
-        </SnippetsProvider>
+        <SessionProvider>
+          <SnippetsProvider>
+            <TooltipProvider>
+              <Toaster position="bottom-right" richColors />
+              {children}
+            </TooltipProvider>
+          </SnippetsProvider>
+        </SessionProvider>
       </body>
     </html>
   );

@@ -20,9 +20,20 @@ export default function SearchBar() {
     clearAllFilters,
   } = useSnippetsContext();
 
-  const uniqueTags = Array.from(new Set(snippets.flatMap((sn) => sn.tags)));
+  const uniqueTags = Array.from(
+    new Set(
+      snippets
+        .flatMap(
+          (sn) =>
+            sn.tags?.map((tag: string | { name: string }) =>
+              typeof tag === "string" ? tag : tag?.name || "",
+            ) || [],
+        )
+        .filter(Boolean),
+    ),
+  );
   const uniqueLanguages = Array.from(
-    new Set(snippets.map((sn) => sn.language))
+    new Set(snippets.map((sn) => sn.language)),
   );
 
   const hasActiveFilters =
@@ -71,19 +82,19 @@ export default function SearchBar() {
       {!isLoading && uniqueTags.length > 0 && (
         <div className="flex flex-wrap mt-4 gap-2 items-center">
           <span className="text-sm dark:text-neutral-400">Filter by tags:</span>
-          {uniqueTags.map((tag) => (
+          {uniqueTags.map((tagName) => (
             <Badge
-              key={tag}
-              onClick={() => handleTagSelect(tag)}
-              variant={`${selectedTags.includes(tag) ? "default" : "outline"}`}
+              key={tagName}
+              onClick={() => handleTagSelect(tagName)}
+              variant={`${selectedTags.includes(tagName) ? "default" : "outline"}`}
               className={`cursor-pointer flex gap-2 items-center ${
-                selectedTags.includes(tag)
+                selectedTags.includes(tagName)
                   ? "dark:bg-white dark:text-black bg-black text-white"
                   : ""
               }`}
             >
-              {tag}
-              {selectedTags.includes(tag) && <XIcon size={10} />}
+              {tagName}
+              {selectedTags.includes(tagName) && <XIcon size={10} />}
             </Badge>
           ))}
         </div>

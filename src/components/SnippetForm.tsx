@@ -1,29 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Editor from "@monaco-editor/react";
 import { useSnippetsContext } from "@/context/SnippetsContext";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { LANGUAGES, CATEGORIES } from "@/types/snippet";
-import { X } from "lucide-react";
+import { DialogFooter } from "@/components/ui/dialog";
 import {
   Sheet,
   SheetContent,
@@ -31,50 +11,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "./ui/sheet";
-
-/**
- * TODO: Implement SnippetForm Component
- *
- * This is the form for creating and editing snippets.
- *
- * Requirements:
- *
- * 1. FORM STATE
- *    - Create state for all form fields:
- *      * title, description, code, language, category, tags, isFavorite
- *    - Initialize with empty values for CREATE mode
- *    - Initialize with snippet data for EDIT mode
- *
- * 2. EDIT MODE DETECTION
- *    - If snippetId is provided and exists, it's EDIT mode
- *    - Load snippet data with getSnippetById(snippetId)
- *    - Populate form fields with snippet data
- *
- * 3. FORM HANDLERS
- *    - Handle input changes for each field
- *    - Tags: implement add/remove tag functionality
- *      * Input field + button to add tag
- *      * X button on each tag to remove
- *
- * 4. SUBMIT LOGIC
- *    - Validate: title, code, language are required
- *    - CREATE mode: call createSnippet()
- *    - EDIT mode: call updateSnippet()
- *    - Close dialog after success
- *    - Reset form
- *
- * 5. RESET ON CLOSE
- *    - Clear form when dialog closes
- *    - Reset to empty state or snippet data based on mode
- *
- * Tips:
- * - Use useEffect to load snippet data when snippetId changes
- * - Validate before submit (show error messages)
- * - Consider default values (e.g., language: "javascript")
- */
+import { SnippetFormFields } from "./snippet-form/SnippetFormFields";
+import { SnippetFormSelectors } from "./snippet-form/SnippetFormSelectors";
+import { SnippetFormTagsInput } from "./snippet-form/SnippetFormTagsInput";
+import { SnippetFormCodeEditor } from "./snippet-form/SnippetFormCodeEditor";
 
 interface SnippetFormProps {
-  isOpen: boolean;
+  isOpen: { state: boolean; action: string };
   onClose: () => void;
   snippetId: string | null;
   onSnippetSaved?: (snippetId: string) => void;
@@ -97,7 +40,7 @@ export default function SnippetForm({
   const [isFavorite, setIsFavorite] = useState(false);
   const [tagInput, setTagInput] = useState("");
 
-  const isEditMode = !!snippetId;
+  const isEditMode = !!snippetId && isOpen.action === "edit";
   const snippet = isEditMode ? getSnippetById(snippetId) : null;
 
   useEffect(() => {
@@ -149,7 +92,6 @@ export default function SnippetForm({
       return;
     }
 
-    // Create snippet object
     const snippetData = {
       title: title.trim(),
       description: description.trim(),
@@ -181,8 +123,8 @@ export default function SnippetForm({
   };
 
   return (
-    <Sheet open={isOpen} onOpenChange={handleClose}>
-      <SheetContent className="overflow-y-auto dark:text-white dark:bg-neutral-900 bg-white min-w-3xl">
+    <Sheet open={isOpen.state} onOpenChange={handleClose}>
+      <SheetContent className="overflow-y-auto dark:text-white dark:bg-neutral-900 bg-white lg:min-w-3xl min-w-screen">
         <SheetHeader>
           <SheetTitle>
             {isEditMode ? "Edit Snippet" : "Create New Snippet"}
@@ -195,118 +137,34 @@ export default function SnippetForm({
         </SheetHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Title */}
-          <div>
-            <label className="text-sm font-medium">Title *</label>
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Debounce Hook"
-              required
-            />
-          </div>
+          <SnippetFormFields
+            title={title}
+            description={description}
+            onTitleChange={setTitle}
+            onDescriptionChange={setDescription}
+          />
 
-          {/* Description */}
-          <div>
-            <label className="text-sm font-medium">Description</label>
-            <Textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Brief description of what this snippet does..."
-              rows={2}
-            />
-          </div>
+          <SnippetFormSelectors
+            language={language}
+            category={category}
+            onLanguageChange={setLanguage}
+            onCategoryChange={setCategory}
+          />
 
-          {/* Language and Category */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-sm font-medium">Language *</label>
-              <Select value={language} onValueChange={setLanguage}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="dark:text-white dark:bg-neutral-800 bg-white">
-                  {LANGUAGES.map((lang) => (
-                    <SelectItem key={lang} value={lang}>
-                      {lang}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          <SnippetFormTagsInput
+            tags={tags}
+            tagInput={tagInput}
+            onTagInputChange={setTagInput}
+            onAddTag={handleAddTag}
+            onRemoveTag={handleRemoveTag}
+          />
 
-            <div>
-              <label className="text-sm font-medium">Category</label>
-              <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="dark:text-white dark:bg-neutral-800 bg-white">
-                  {CATEGORIES.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {cat}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          <SnippetFormCodeEditor
+            code={code}
+            language={language}
+            onCodeChange={setCode}
+          />
 
-          {/* Tags */}
-          <div>
-            <label className="text-sm font-medium">Tags</label>
-            <div className="flex gap-2 mb-2">
-              <Input
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                placeholder="Add a tag..."
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddTag();
-                  }
-                }}
-              />
-              <Button type="button" onClick={handleAddTag} variant="outline">
-                Add
-              </Button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {tags.map((tag) => (
-                <Badge key={tag} variant="secondary" className="gap-1">
-                  {tag}
-                  <X
-                    className="w-3 h-3 cursor-pointer"
-                    onClick={() => handleRemoveTag(tag)}
-                  />
-                </Badge>
-              ))}
-            </div>
-          </div>
-
-          {/* Code */}
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Code *</label>
-            <div className="border border-neutral-700 rounded-md overflow-hidden h-72">
-              <Editor
-                height="100%"
-                language={language}
-                value={code}
-                onChange={(value) => setCode(value || "")}
-                theme="vs-dark"
-                options={{
-                  minimap: { enabled: false },
-                  fontSize: 13,
-                  lineNumbers: "on",
-                  scrollBeyondLastLine: false,
-                  wordWrap: "on",
-                  formatOnPaste: true,
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Favorite */}
           <div className="flex items-center gap-2">
             <input
               type="checkbox"
