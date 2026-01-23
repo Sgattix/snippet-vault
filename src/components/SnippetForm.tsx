@@ -17,10 +17,11 @@ import { SnippetFormTagsInput } from "./snippet-form/SnippetFormTagsInput";
 import { SnippetFormCodeEditor } from "./snippet-form/SnippetFormCodeEditor";
 
 interface SnippetFormProps {
-  isOpen: { state: boolean; action: string };
+  isOpen: boolean;
   onClose: () => void;
   snippetId: string | null;
   onSnippetSaved?: (snippetId: string) => void;
+  defaultFolder?: string;
 }
 
 export default function SnippetForm({
@@ -28,6 +29,7 @@ export default function SnippetForm({
   onClose,
   snippetId,
   onSnippetSaved,
+  defaultFolder,
 }: SnippetFormProps) {
   const { createSnippet, updateSnippet, getSnippetById } = useSnippetsContext();
 
@@ -38,9 +40,10 @@ export default function SnippetForm({
   const [category, setCategory] = useState("Other");
   const [tags, setTags] = useState<string[]>([]);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [folder, setFolder] = useState(defaultFolder || "Uncategorized");
   const [tagInput, setTagInput] = useState("");
 
-  const isEditMode = !!snippetId && isOpen.action === "edit";
+  const isEditMode = !!snippetId && isOpen;
   const snippet = isEditMode ? getSnippetById(snippetId) : null;
 
   useEffect(() => {
@@ -52,10 +55,14 @@ export default function SnippetForm({
       setCategory(snippet.category);
       setTags(snippet.tags);
       setIsFavorite(snippet.isFavorite);
+      setFolder(snippet.folder || "Uncategorized");
     } else {
       resetForm();
+      if (defaultFolder) {
+        setFolder(defaultFolder);
+      }
     }
-  }, [snippetId, isEditMode, snippet]);
+  }, [snippetId, isEditMode, snippet, defaultFolder]);
 
   const resetForm = () => {
     setTitle("");
@@ -65,6 +72,7 @@ export default function SnippetForm({
     setCategory("Other");
     setTags([]);
     setIsFavorite(false);
+    setFolder(defaultFolder || "Uncategorized");
     setTagInput("");
   };
 
@@ -100,6 +108,7 @@ export default function SnippetForm({
       category,
       tags,
       isFavorite,
+      folder,
     };
 
     if (isEditMode && snippetId) {
@@ -123,7 +132,7 @@ export default function SnippetForm({
   };
 
   return (
-    <Sheet open={isOpen.state} onOpenChange={handleClose}>
+    <Sheet open={isOpen} onOpenChange={handleClose}>
       <SheetContent className="overflow-y-auto dark:text-white dark:bg-neutral-900 bg-white lg:min-w-3xl min-w-screen">
         <SheetHeader>
           <SheetTitle>

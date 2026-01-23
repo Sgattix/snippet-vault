@@ -135,6 +135,7 @@ export function useHybridStorage(): UseHybridStorageReturn {
       tags: backendSnippet.tags || [],
       category: backendSnippet.category,
       isFavorite: backendSnippet.isFavorite || false,
+      folder: backendSnippet.folder,
       createdAt: backendSnippet.createdAt,
       updatedAt: backendSnippet.updatedAt,
     };
@@ -151,6 +152,7 @@ export function useHybridStorage(): UseHybridStorageReturn {
       tags: snippet.tags,
       category: snippet.category,
       isFavourite: snippet.isFavorite,
+      folder: "folder" in snippet ? snippet.folder : undefined,
     };
   };
 

@@ -1,45 +1,50 @@
 "use client";
 
 import { useSnippetsContext } from "@/context/SnippetsContext";
-import { cn } from "@/lib/utils";
+import { useUIState } from "@/context/UIStateContext";
 import { SnippetListSkeleton } from "./SkeletonLoader";
 import { SnippetListHeader } from "./snippet-list/SnippetListHeader";
-import { SnippetListItem } from "./snippet-list/SnippetListItem";
 import { SnippetListEmptyState } from "./snippet-list/SnippetListEmptyState";
+import { SnippetListContent } from "./snippet-list/SnippetListContent";
+import { useFilteredSnippetsList } from "@/hooks/useFilteredSnippetsList";
+import { useResponsiveSelection } from "@/hooks/useResponsiveSidebar";
 
 interface SnippetListProps {
   selectedId: string | null;
   onSelect: (id: string) => void;
-  viewMode: "list" | "grid";
-  onViewModeChange: (mode: "list" | "grid") => void;
 }
 
 export default function SnippetList({
   selectedId,
   onSelect,
-  viewMode,
-  onViewModeChange,
 }: SnippetListProps) {
-  const { isLoading, filteredSnippets, searchQuery } = useSnippetsContext();
+  const { isLoading, searchQuery } = useSnippetsContext();
+  const { viewMode, setViewMode, setIsSidebarOpen } = useUIState();
+  const folderFilteredSnippets = useFilteredSnippetsList();
+  
+  const handleSelectWithResponsive = useResponsiveSelection(
+    onSelect,
+    () => setIsSidebarOpen(false)
+  );
 
   if (isLoading) {
     return (
       <div>
         <SnippetListHeader
           viewMode={viewMode}
-          onViewModeChange={onViewModeChange}
+          onViewModeChange={setViewMode}
         />
         <SnippetListSkeleton />
       </div>
     );
   }
 
-  if (filteredSnippets?.length === 0) {
+  if (folderFilteredSnippets?.length === 0) {
     return (
       <>
         <SnippetListHeader
           viewMode={viewMode}
-          onViewModeChange={onViewModeChange}
+          onViewModeChange={setViewMode}
         />
         <SnippetListEmptyState hasSearchQuery={!!searchQuery} />
       </>
@@ -50,29 +55,14 @@ export default function SnippetList({
     <div>
       <SnippetListHeader
         viewMode={viewMode}
-        onViewModeChange={onViewModeChange}
+        onViewModeChange={setViewMode}
       />
-      <div
-        className={cn(
-          "max-h-[calc(100vh-280px)] overflow-y-auto pr-2",
-          viewMode === "grid" ? "grid grid-cols-2 gap-3" : "space-y-3",
-        )}
-      >
-        {filteredSnippets?.map((snippet) => (
-          <SnippetListItem
-            key={snippet.id}
-            id={snippet.id}
-            title={snippet.title}
-            description={snippet.description}
-            language={snippet.language}
-            category={snippet.category}
-            tags={snippet.tags}
-            isFavorite={snippet.isFavorite}
-            isSelected={selectedId === snippet.id}
-            onClick={() => onSelect(snippet.id)}
-          />
-        ))}
-      </div>
+      <SnippetListContent
+        snippets={folderFilteredSnippets}
+        selectedId={selectedId}
+        viewMode={viewMode}
+        onSelect={handleSelectWithResponsive}
+      />
     </div>
   );
 }

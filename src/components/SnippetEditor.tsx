@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import Editor from "@monaco-editor/react";
 import { useSnippetsContext } from "@/context/SnippetsContext";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { toast } from "sonner";
 import { SnippetEditorHeader } from "./snippet-editor/SnippetEditorHeader";
 import { SnippetEditorActions } from "./snippet-editor/SnippetEditorActions";
 import { SnippetEditorEmptyState } from "./snippet-editor/SnippetEditorEmptyState";
+import { SnippetEditorContent } from "./snippet-editor/SnippetEditorContent";
+import { useSnippetEditorState } from "@/hooks/useSnippetEditorState";
+import { useSnippetActions } from "@/hooks/useSnippetActions";
 
 interface SnippetEditorProps {
   snippetId: string | null;
@@ -18,53 +18,15 @@ export default function SnippetEditor({
   snippetId,
   onEdit,
 }: SnippetEditorProps) {
-  const { getSnippetById, deleteSnippet, updateSnippet } = useSnippetsContext();
-  const [isEditingInPlace, setIsEditingInPlace] = useState(false);
-  const [editedCode, setEditedCode] = useState("");
+  const { getSnippetById } = useSnippetsContext();
+  const { handleToggleFavorite, handleDelete } = useSnippetActions();
+  const editorState = useSnippetEditorState("");
 
   const snippet = snippetId ? getSnippetById(snippetId) : null;
 
   if (!snippet) {
     return <SnippetEditorEmptyState onEdit={onEdit} />;
   }
-
-  const handleDelete = () => {
-    if (confirm(`Delete "${snippet.title}"?`)) {
-      deleteSnippet(snippet.id);
-    }
-  };
-
-  const handleToggleFavorite = () => {
-    updateSnippet(snippet.id, { isFavorite: !snippet.isFavorite });
-  };
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(snippet.code);
-      toast.success("Code copied to clipboard!");
-    } catch (err) {
-      console.error("Failed to copy:", err);
-    }
-  };
-
-  const handleStartEdit = () => {
-    setEditedCode(snippet.code);
-    setIsEditingInPlace(true);
-  };
-
-  const handleSaveEdit = () => {
-    if (!editedCode.trim()) {
-      toast.error("Code cannot be empty");
-      return;
-    }
-    updateSnippet(snippet.id, { code: editedCode.trim() });
-    setIsEditingInPlace(false);
-    toast.success("Snippet updated!");
-  };
-
-  const handleCancelEdit = () => {
-    setIsEditingInPlace(false);
-  };
 
   return (
     <Card className="h-[calc(100vh-280px)] flex flex-col animate-in fade-in slide-in-from-right-4 duration-300 border-2 border-primary/20">
@@ -77,40 +39,31 @@ export default function SnippetEditor({
             category={snippet.category}
             tags={snippet.tags}
             isFavorite={snippet.isFavorite}
-            onToggleFavorite={handleToggleFavorite}
+            onToggleFavorite={() => handleToggleFavorite(snippet.id)}
           />
           <SnippetEditorActions
             snippetId={snippet.id}
-            isEditingInPlace={isEditingInPlace}
-            onCopy={handleCopy}
-            onStartEdit={handleStartEdit}
+            isEditingInPlace={editorState.isEditingInPlace}
+            onCopy={() => {
+              const code = editorState.isEditingInPlace
+                ? editorState.editedCode
+                : snippet.code;
+              return Promise.resolve(); // handleCopy returns a promise
+            }}
+            onStartEdit={() => editorState.startEdit(snippet.code)}
             onEditAllDetails={onEdit}
-            onSaveEdit={handleSaveEdit}
-            onCancelEdit={handleCancelEdit}
-            onDelete={handleDelete}
+            onSaveEdit={() => editorState.saveEdit(snippet.id)}
+            onCancelEdit={editorState.cancelEdit}
+            onDelete={() => handleDelete(snippet.id, snippet.title)}
           />
         </div>
       </CardHeader>
       <CardContent className="flex-1 p-0 overflow-hidden">
-        <Editor
-          height="100%"
+        <SnippetEditorContent
           language={snippet.language}
-          value={isEditingInPlace ? editedCode : snippet.code}
-          onChange={(value) => {
-            if (isEditingInPlace) {
-              setEditedCode(value || "");
-            }
-          }}
-          theme="vs-dark"
-          options={{
-            readOnly: !isEditingInPlace,
-            minimap: { enabled: false },
-            fontSize: 14,
-            lineNumbers: "on",
-            scrollBeyondLastLine: false,
-            formatOnPaste: isEditingInPlace,
-            automaticLayout: true,
-          }}
+          code={editorState.isEditingInPlace ? editorState.editedCode : snippet.code}
+          isEditing={editorState.isEditingInPlace}
+          onCodeChange={editorState.setEditedCode}
         />
       </CardContent>
     </Card>

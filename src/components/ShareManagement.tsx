@@ -10,9 +10,14 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Share2, Copy, Trash2, Link as LinkIcon } from "lucide-react";
+import { Loader2, Share2, Copy, Trash2, Link as LinkIcon, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 interface Share {
   id: string;
@@ -25,14 +30,16 @@ interface Share {
 
 interface ShareManagementProps {
   snippetId: string;
+  variant?: "compact" | "expanded";
 }
 
-export function ShareManagement({ snippetId }: ShareManagementProps) {
+export function ShareManagement({ snippetId, variant = "compact" }: ShareManagementProps) {
   const [shares, setShares] = useState<Share[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -85,8 +92,10 @@ export function ShareManagement({ snippetId }: ShareManagementProps) {
   const handleCopyLink = (shareToken: string) => {
     const shareUrl = `${window.location.origin}/snippets/share/${shareToken}`;
     try {
-    navigator.clipboard.writeText(shareUrl);
-    toast.success("Share link copied to clipboard");
+      navigator.clipboard.writeText(shareUrl);
+      setCopiedId(shareToken);
+      setTimeout(() => setCopiedId(null), 2000);
+      toast.success("Share link copied!");
     } catch (error) {
       toast.error("Failed to copy link");
     }
@@ -106,21 +115,59 @@ export function ShareManagement({ snippetId }: ShareManagementProps) {
     }
   };
 
-  const isExpired = (expiresAt?: Date) => {
+  const isExpired = (expiresAt?: Date | string) => {
     if (!expiresAt) return false;
     return new Date(expiresAt) < new Date();
   };
 
+  const formatDate = (date?: Date | string) => {
+    if (!date) return "Never";
+    try {
+      const d = new Date(date);
+      return d.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    } catch {
+      return "Invalid";
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="secondary" size="icon" title="Manage shares" className="bg-neutral-200 dark:bg-neutral-700">
-          <Share2 className="w-4 h-4" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="lg:max-w-2xl max-w-full bg-neutral-50 dark:bg-neutral-800 text-black dark:text-white">
+      {variant === "compact" ? (
+        <Tooltip>
+          <DialogTrigger asChild>
+            <TooltipTrigger asChild>
+              <Button 
+                variant="outline" 
+                size="icon" 
+                title="Manage shares"
+                className="hover:bg-purple-50 dark:hover:bg-purple-950"
+              >
+                <Share2 className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+          </DialogTrigger>
+          <TooltipContent>Share snippet</TooltipContent>
+        </Tooltip>
+      ) : (
+        <DialogTrigger asChild>
+          <Button 
+            variant="outline" 
+            size="sm"
+            className="gap-2"
+            title="Manage shares"
+          >
+            <Share2 className="w-4 h-4" />
+            <span className="hidden sm:inline">Share</span>
+          </Button>
+        </DialogTrigger>
+      )}
+      <DialogContent className="lg:max-w-3xl max-w-full bg-white dark:bg-neutral-900 text-black dark:text-white p-4 md:p-6">
         <DialogHeader>
-          <DialogTitle>Share Snippet</DialogTitle>
+          <DialogTitle className="text-xl md:text-2xl">Share Snippet</DialogTitle>
           <DialogDescription>
             Create and manage public share links for this snippet
           </DialogDescription>
@@ -130,83 +177,105 @@ export function ShareManagement({ snippetId }: ShareManagementProps) {
           <Button
             onClick={handleCreateShare}
             disabled={isCreating || isLoading}
-            className="w-full"
-          >
-            {isCreating && (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            className={cn(
+              "w-full gap-2 bg-linear-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700",
+              (isCreating || isLoading) && "opacity-60"
             )}
-            <LinkIcon className="w-4 h-4 mr-2" />
-            Create New Share Link
+          >
+            {isCreating ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <LinkIcon className="w-4 h-4" />
+            )}
+            Create Share Link
           </Button>
 
-          <div className="space-y-3 max-h-80 overflow-y-auto">
+          <div className="space-y-2 max-h-96 overflow-y-auto pr-2">
             {isLoading ? (
-              <div className="flex items-center justify-center py-8">
+              <div className="flex items-center justify-center py-12">
                 <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
               </div>
             ) : shares.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                No share links yet
-              </p>
+              <div className="text-center py-12">
+                <Share2 className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                <p className="text-sm text-muted-foreground">
+                  No share links yet. Create one to share this snippet!
+                </p>
+              </div>
             ) : (
               shares.map((share) => {
                 const expired = isExpired(share.expiresAt);
                 return (
                   <div
                     key={share.id}
-                    className={`p-3 border rounded-lg space-y-2 ${
-                      expired ? "opacity-50" : ""
-                    }`}
+                    className={cn(
+                      "p-3 md:p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg hover:bg-neutral-50 dark:hover:bg-neutral-800/50 transition-colors",
+                      expired && "opacity-50"
+                    )}
                   >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1 space-y-1">
-                        <div className="flex items-center gap-2">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-2">
+                      <div className="flex-1 space-y-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <Badge
-                            variant={share.isPublic ? "default" : "secondary"}
+                            variant="outline"
+                            className={cn(
+                              "text-xs",
+                              expired && "line-through"
+                            )}
                           >
-                            {share.isPublic ? "Public" : "Private"}
-                          </Badge>
-                          <Badge variant="outline">
-                            {share.accessLevel === "read" ? "Read-only" : "Edit"}
+                            {share.accessLevel === "read" ? "🔍 View Only" : "✏️ Can Edit"}
                           </Badge>
                           {expired && (
-                            <Badge variant="destructive">Expired</Badge>
+                            <Badge variant="destructive" className="text-xs">Expired</Badge>
+                          )}
+                          {!expired && (
+                            <Badge variant="secondary" className="text-xs">Active</Badge>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 text-sm">
-                          <code className="bg-muted px-2 py-1 rounded text-xs font-mono flex-1 truncate">
-                            {share.shareToken.substring(0, 16)}...
-                          </code>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleCopyLink(share.shareToken)}
-                          >
-                            <Copy className="w-3 h-3" />
-                          </Button>
+                        <div className="text-xs text-muted-foreground">
+                          <p>Expires: {formatDate(share.expiresAt)}</p>
                         </div>
-                        {share.expiresAt && (
-                          <p className="text-xs text-muted-foreground">
-                            {expired ? "Expired" : "Expires"}:{" "}
-                            {format(
-                              new Date(share.expiresAt),
-                              "MMM dd, yyyy HH:mm"
-                            )}
-                          </p>
-                        )}
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDeleteShare(share.id)}
-                        disabled={isDeleting === share.id}
-                      >
-                        {isDeleting === share.id ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : (
-                          <Trash2 className="w-3 h-3 text-destructive" />
-                        )}
-                      </Button>
+                      <div className="flex gap-1 w-full sm:w-auto">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              onClick={() => handleCopyLink(share.shareToken)}
+                              disabled={expired}
+                              className="flex-1 sm:flex-initial"
+                            >
+                              {copiedId === share.shareToken ? (
+                                <CheckCircle className="w-4 h-4 text-green-500" />
+                              ) : (
+                                <Copy className="w-4 h-4" />
+                              )}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {copiedId === share.shareToken ? "Copied!" : "Copy link"}
+                          </TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              size="icon"
+                              variant="destructive"
+                              onClick={() => handleDeleteShare(share.id)}
+                              disabled={isDeleting === share.id}
+                              className="flex-1 sm:flex-initial"
+                            >
+                              {isDeleting === share.id ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="w-4 h-4" />
+                              )}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Revoke link</TooltipContent>
+                        </Tooltip>
+                      </div>
                     </div>
                   </div>
                 );
@@ -216,12 +285,13 @@ export function ShareManagement({ snippetId }: ShareManagementProps) {
 
           {shares.length > 0 && (
             <Button
-              variant="outline"
+              variant="destructive"
+              size="sm"
               onClick={handleRevokeAll}
-              disabled={isLoading}
-              className="w-full text-destructive"
+              disabled={isLoading || isDeleting !== null}
+              className="w-full"
             >
-              Revoke All Shares
+              Revoke All Links
             </Button>
           )}
         </div>

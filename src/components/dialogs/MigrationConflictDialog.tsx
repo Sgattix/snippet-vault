@@ -13,9 +13,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { Snippet } from "@/types/snippet";
-import { MigrationStats } from "./migration-conflict/MigrationStats";
-import { MigrationResolutionOptions } from "./migration-conflict/MigrationResolutionOptions";
-import { MigrationPreview } from "./migration-conflict/MigrationPreview";
+import { MigrationStats } from "../migration-conflict/MigrationStats";
+import { MigrationResolutionOptions } from "../migration-conflict/MigrationResolutionOptions";
+import { MigrationPreview } from "../migration-conflict/MigrationPreview";
 
 interface MigrationConflictDialogProps {
   open: boolean;

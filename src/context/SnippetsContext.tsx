@@ -21,7 +21,7 @@ import {
   CreateSnippetInput,
   UpdateSnippetInput,
 } from "@/types/snippet";
-import { MigrationConflictDialog } from "@/components/MigrationConflictDialog";
+import { MigrationConflictDialog } from "@/components/dialogs/MigrationConflictDialog";
 
 interface SnippetsContextType {
   snippets: Snippet[];
@@ -68,7 +68,6 @@ export function SnippetsProvider({ children }: { children: ReactNode }) {
     cloudSnippets: Snippet[];
   } | null>(null);
 
-  // Monitor storage for conflicts and show dialog when detected
   useEffect(() => {
     if (storage.conflictData) {
       setConflictData(storage.conflictData);
@@ -152,7 +151,6 @@ export function SnippetsProvider({ children }: { children: ReactNode }) {
               throw new Error("Invalid file format");
             }
 
-            // Validate all required fields exist in imported snippets
             const validSnippets = imported.every(
               (s) =>
                 s.id &&
@@ -170,7 +168,6 @@ export function SnippetsProvider({ children }: { children: ReactNode }) {
               );
             }
 
-            // Count how many snippets will be imported (excluding duplicates by id)
             const existingIds = new Set(storage.snippets.map((s) => s.id));
             const newSnippets = imported.filter((s) => !existingIds.has(s.id));
 
@@ -179,7 +176,6 @@ export function SnippetsProvider({ children }: { children: ReactNode }) {
               return;
             }
 
-            // Import all at once, preserving original IDs and timestamps
             await storage.bulkImportSnippets(newSnippets);
 
             toast.success(

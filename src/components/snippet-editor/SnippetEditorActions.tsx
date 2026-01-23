@@ -2,6 +2,12 @@ import { Button } from "@/components/ui/button";
 import { Copy, EditIcon, BoltIcon, Trash2, Check, X } from "lucide-react";
 import { VersionHistory } from "../VersionHistory";
 import { ShareManagement } from "../ShareManagement";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 interface SnippetEditorActionsProps {
   snippetId: string;
@@ -25,37 +31,53 @@ export function SnippetEditorActions({
   onDelete,
 }: SnippetEditorActionsProps) {
   return (
-    <div className="flex gap-2 flex-shrink-0">
-      <Button
-        variant="outline"
-        size="icon"
-        onClick={onCopy}
-        className="hover:bg-green-50 dark:hover:bg-green-950 hover:text-green-600 transition-colors"
-        title="Copy code"
-      >
-        <Copy className="w-4 h-4" />
-      </Button>
+    <div className="flex gap-1 md:gap-2 shrink-0 flex-wrap md:flex-nowrap justify-end md:justify-start">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={onCopy}
+            className="hover:bg-green-50 dark:hover:bg-green-950 hover:text-green-600 transition-colors"
+            title="Copy code"
+          >
+            <Copy className="w-4 h-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Copy code</TooltipContent>
+      </Tooltip>
 
       {!isEditingInPlace && (
         <>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={onStartEdit}
-            title="Edit code directly"
-            className="hover:bg-blue-50 dark:hover:bg-blue-950 hover:text-blue-600 transition-colors"
-          >
-            <EditIcon className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={onEditAllDetails}
-            title="Edit all details"
-            className="hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 transition-colors"
-          >
-            <BoltIcon className="w-4 h-4" />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={onStartEdit}
+                title="Edit code directly"
+                className="hover:bg-blue-50 dark:hover:bg-blue-950 hover:text-blue-600 transition-colors"
+              >
+                <EditIcon className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Edit code</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={onEditAllDetails}
+                title="Edit all details"
+                className="hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 transition-colors"
+              >
+                <BoltIcon className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Edit all details</TooltipContent>
+          </Tooltip>
         </>
       )}
 
@@ -64,7 +86,7 @@ export function SnippetEditorActions({
           <Button
             size="icon"
             onClick={onSaveEdit}
-            className="bg-green-600 hover:bg-green-700 hover:scale-110 transition-transform"
+            className="bg-green-600 hover:bg-green-700 transition-all"
             title="Save changes"
           >
             <Check className="w-4 h-4" />
@@ -74,7 +96,7 @@ export function SnippetEditorActions({
             size="icon"
             onClick={onCancelEdit}
             title="Cancel edit"
-            className="hover:scale-110 transition-transform"
+            className="transition-all"
           >
             <X className="w-4 h-4" />
           </Button>
@@ -83,17 +105,22 @@ export function SnippetEditorActions({
 
       {!isEditingInPlace && (
         <>
-          <VersionHistory snippetId={snippetId} />
-          <ShareManagement snippetId={snippetId} />
-          <Button
-            variant="destructive"
-            size="icon"
-            onClick={onDelete}
-            className="hover:scale-110 transition-transform"
-            title="Delete snippet"
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
+          <VersionHistory snippetId={snippetId} variant="compact" />
+          <ShareManagement snippetId={snippetId} variant="compact" />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="destructive"
+                size="icon"
+                onClick={onDelete}
+                className="transition-all"
+                title="Delete snippet"
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Delete snippet</TooltipContent>
+          </Tooltip>
         </>
       )}
     </div>

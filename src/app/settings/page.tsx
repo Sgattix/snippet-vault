@@ -12,7 +12,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background w-2/3 bg-neutral-50 dark:bg-neutral-900 rounded-b-2xl shadow-md p-10">
+    <div className="min-h-screen bg-background lg:w-2/3 w-full bg-neutral-50 dark:bg-neutral-900 rounded-b-2xl shadow-md p-10">
       <div className="container">
         <div className="flex items-center">
           <IconSettings className="inline mr-4 mb-2" size={32} />

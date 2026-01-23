@@ -7,6 +7,7 @@ export interface Snippet {
   tags: string[];
   category: string;
   isFavorite: boolean;
+  folder?: string; // Folder path for organization
   createdAt: string;
   updatedAt: string;
 }

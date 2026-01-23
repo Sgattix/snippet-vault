@@ -92,7 +92,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
   pages: { signIn: "/auth/login" },
   callbacks: {
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger }) {
+      // Initial sign in
       if (user) {
         token.accessToken = (user as any).access_token;
         token.refreshToken = (user as any).refresh_token;
@@ -108,9 +109,26 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return token;
       }
 
-      // Refresh token if it expires in less than 1 minute (proactive refresh)
+      // Check for tokens from the API client's refresh
+      if (typeof window !== "undefined") {
+        const tempAccessToken = localStorage.getItem("__temp_access_token");
+        const tempRefreshToken = localStorage.getItem("__temp_refresh_token");
+
+        if (tempAccessToken && tempRefreshToken) {
+          localStorage.removeItem("__temp_access_token");
+          localStorage.removeItem("__temp_refresh_token");
+
+          token.accessToken = tempAccessToken;
+          token.refreshToken = tempRefreshToken;
+          token.accessTokenExpires = Date.now() + 15 * 60 * 1000;
+          token.error = undefined;
+          return token;
+        }
+      }
+
+      // Refresh token if it expires in less than 5 minutes (increased from 1 minute)
       const timeUntilExpiry = (token.accessTokenExpires as number) - Date.now();
-      const shouldRefresh = timeUntilExpiry < 60 * 1000; // 1 minute buffer
+      const shouldRefresh = timeUntilExpiry < 5 * 60 * 1000; // 5 minute buffer
 
       if (!shouldRefresh) {
         return token;
