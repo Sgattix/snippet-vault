@@ -35,7 +35,7 @@ function SnippetSort() {
           </SelectTrigger>
           <SelectContent className="dark:bg-neutral-800 dark:text-white">
             {sortOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
+              <SelectItem key={option.value} value={option.value} aria-label={option.label}>
                 {option.label}
               </SelectItem>
             ))}

@@ -45,13 +45,12 @@ const errorMessages: ErrorMessage = {
   Default: "Error during login. Please try again",
 };
 
-function LoginPage() {
+async function LoginPage({ searchParams }: { searchParams: Promise<{ reason: string | null; error: string | null }> }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const searchParams = useSearchParams();
-  const callbackError = searchParams.get("error");
-  const logoutReason = searchParams.get("reason");
+  const callbackError = (await searchParams).error;
+  const logoutReason = (await searchParams).reason;
 
   if (logoutReason === "session_expired" && !error) {
     setError("Your session has expired. Please log in again.");

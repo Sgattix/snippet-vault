@@ -4,13 +4,11 @@ import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { serverAuthService } from "@/services/server-auth";
 import { authService } from "@/services";
 
-export default function VerifyEmailPage() {
+export default async function VerifyEmailPage({ searchParams }: { searchParams: Promise<{ email: string | null }> }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const emailFromUrl = searchParams.get("email") || "";
+  const emailFromUrl = (await searchParams).email || "";
 
   const [email, setEmail] = useState(emailFromUrl);
   const [code, setCode] = useState("");

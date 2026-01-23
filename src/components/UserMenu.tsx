@@ -16,7 +16,7 @@ export function UserMenu({ session }: UserMenuProps) {
 
   return (
     <Popover>
-      <PopoverTrigger className="items-center gap-2 border border-neutral-300 dark:border-neutral-600 py-2 px-4 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer lg:block hidden">
+      <PopoverTrigger className="items-center gap-2 border border-neutral-300 dark:border-neutral-600 py-2 px-4 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer lg:flex hidden">
         <UserIcon className="w-4 h-4" />
         <span className="hidden sm:inline text-sm truncate max-w-30">
           {session.user?.name || "User"}
@@ -24,7 +24,7 @@ export function UserMenu({ session }: UserMenuProps) {
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="dark:bg-neutral-800 bg-white border border-neutral-200 dark:border-neutral-700 shadow-lg rounded-lg w-48"
+        className="dark:bg-neutral-800 bg-white border border-neutral-200 dark:border-neutral-700 shadow-lg rounded-lg w-48 dark:text-white text-black"
       >
         <div className="flex flex-col gap-3">
           <div className="pb-2 border-b border-neutral-200 dark:border-neutral-700">

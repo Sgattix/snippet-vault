@@ -94,6 +94,7 @@ export function KeyboardShortcutsDialog() {
             size="icon"
             onClick={() => setIsOpen(true)}
             className="hover:bg-slate-100 dark:hover:bg-slate-800 lg:flex hidden"
+            name="Keyboard Shortcuts"
           >
             <HelpCircle className="w-4 h-4" />
           </Button>
