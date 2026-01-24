@@ -1,5 +1,4 @@
-import { Injectable } from '@nestjs/common';import { Snippet } from 'generated/prisma/client';
-import { PrismaService } from 'src/prisma/prisma.service';
+import { Injectable } from '@nestjs/common';import { Snippet } from 'generated/prisma/client';import { PrismaService } from 'src/prisma/prisma.service';
 import { SnippetDto } from './dto';
 @Injectable()
 export class SnippetService {
@@ -20,6 +19,7 @@ export class SnippetService {
         | 'title-desc'
         | 'language';
       favoritesOnly?: boolean;
+      folder?: string;
       page?: number;
       limit?: number;
     },
@@ -53,6 +53,11 @@ export class SnippetService {
     // Add favorites filter
     if (filters?.favoritesOnly) {
       where.isFavourite = true;
+    }
+
+    // Add folder filter
+    if (filters?.folder) {
+      where.folder = filters.folder;
     }
 
     // Add sorting
@@ -430,6 +435,199 @@ export class SnippetService {
     return {
       message: `Import complete: ${results.imported} imported, ${results.skipped} skipped`,
       results,
+    };
+  }
+
+  // Folder operations
+  async getFolders(userId: string | number) {
+    const userId_num =
+      typeof userId === 'string' ? parseInt(userId, 10) : userId;
+
+    const snippets = await this.prisma.snippet.findMany({
+      where: { authorid: userId_num },
+      select: { folder: true },
+      distinct: ['folder'],
+    });
+
+    const folders = snippets.map((s) => s.folder).filter(Boolean);
+    const uniqueFolders = Array.from(new Set(folders));
+
+    // Build folder hierarchy
+    const folderTree: any = {};
+    uniqueFolders.forEach((folder) => {
+      const parts = (folder || 'Uncategorized').split('/');
+      let current = folderTree;
+
+      parts.forEach((part, index) => {
+        if (!current[part]) {
+          current[part] = { _count: 0, children: {} };
+        }
+        if (index === parts.length - 1) {
+          // Count snippets in this exact folder
+          const snippetCount = snippets.filter(
+            (s) => s.folder === folder,
+          ).length;
+          current[part]._count = snippetCount;
+        }
+        current = current[part].children;
+      });
+    });
+
+    return {
+      folders: uniqueFolders,
+      tree: folderTree,
+    };
+  }
+
+  async createFolder(userId: string | number, folderPath: string) {
+    // This is more of a logical operation - folders are created when snippets are assigned
+    // But we can validate that the folder path doesn't already exist
+    const userId_num =
+      typeof userId === 'string' ? parseInt(userId, 10) : userId;
+
+    const exists = await this.prisma.snippet.findFirst({
+      where: {
+        authorid: userId_num,
+        folder: folderPath,
+      },
+    });
+
+    if (exists) {
+      return {
+        message: `Folder "${folderPath}" already exists`,
+        folder: folderPath,
+      };
+    }
+
+    return {
+      message: `Folder "${folderPath}" is ready to use. Assign snippets to it.`,
+      folder: folderPath,
+    };
+  }
+
+  async moveToFolder(
+    userId: string | number,
+    snippetId: string,
+    folderPath: string,
+  ) {
+    const userId_num =
+      typeof userId === 'string' ? parseInt(userId, 10) : userId;
+
+    const snippet = await this.prisma.snippet.findUnique({
+      where: { id: snippetId },
+    });
+
+    if (!snippet) {
+      throw new Error('Snippet not found');
+    }
+
+    if (snippet.authorid !== userId_num) {
+      throw new Error('Unauthorized');
+    }
+
+    const updated = await this.prisma.snippet.update({
+      where: { id: snippetId },
+      data: { folder: folderPath },
+      include: {
+        tags: {
+          include: {
+            tag: true,
+          },
+        },
+      },
+    });
+
+    return {
+      message: `Snippet moved to "${folderPath}"`,
+      snippet: updated,
+    };
+  }
+
+  async getSnippetsByFolder(userId: string | number, folderPath: string) {
+    const userId_num =
+      typeof userId === 'string' ? parseInt(userId, 10) : userId;
+
+    const snippets = await this.prisma.snippet.findMany({
+      where: {
+        authorid: userId_num,
+        folder: folderPath || 'Uncategorized',
+      },
+      include: {
+        tags: {
+          include: {
+            tag: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return {
+      folder: folderPath,
+      snippets,
+      count: snippets.length,
+    };
+  }
+
+  async deleteFolder(userId: string | number, folderPath: string) {
+    const userId_num =
+      typeof userId === 'string' ? parseInt(userId, 10) : userId;
+
+    const snippets = await this.prisma.snippet.findMany({
+      where: {
+        authorid: userId_num,
+        folder: folderPath,
+      },
+    });
+
+    // Move all snippets to Uncategorized (even if folder is empty, operation succeeds)
+    const updated = await this.prisma.snippet.updateMany({
+      where: {
+        authorid: userId_num,
+        folder: folderPath,
+      },
+      data: { folder: 'Uncategorized' },
+    });
+
+    return {
+      message: `Folder "${folderPath}" deleted. ${updated.count} snippets moved to Uncategorized.`,
+      count: updated.count,
+    };
+  }
+
+  async renameFolder(
+    userId: string | number,
+    oldPath: string,
+    newPath: string,
+  ) {
+    const userId_num =
+      typeof userId === 'string' ? parseInt(userId, 10) : userId;
+
+    // Check if new path already exists
+    const existingFolder = await this.prisma.snippet.findFirst({
+      where: {
+        authorid: userId_num,
+        folder: newPath,
+      },
+    });
+
+    if (existingFolder) {
+      throw new Error(`Folder "${newPath}" already exists`);
+    }
+
+    // Update all snippets with old folder to new folder
+    const updated = await this.prisma.snippet.updateMany({
+      where: {
+        authorid: userId_num,
+        folder: oldPath,
+      },
+      data: { folder: newPath },
+    });
+
+    return {
+      message: `Folder renamed from "${oldPath}" to "${newPath}". ${updated.count} snippets updated.`,
+      count: updated.count,
+      success: true,
     };
   }
 }

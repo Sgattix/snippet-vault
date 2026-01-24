@@ -29,6 +29,61 @@ export class SnippetController {
     private shareService: SnippetShareService,
   ) {}
 
+  @Get('folders/list')
+  getFolders(@User('id') userId: string) {
+    return this.snippetService.getFolders(userId);
+  }
+
+  @Get('folders/by-path')
+  getSnippetsByFolder(
+    @User('id') userId: string,
+    @Query('folder') folderPath?: string,
+  ) {
+    return this.snippetService.getSnippetsByFolder(
+      userId,
+      folderPath || 'Uncategorized',
+    );
+  }
+
+  @Post('folders/create')
+  createFolder(
+    @User('id') userId: string,
+    @Body() payload: { folderPath: string },
+  ) {
+    return this.snippetService.createFolder(userId, payload.folderPath);
+  }
+
+  @Delete('folders/:folderPath')
+  deleteFolder(
+    @User('id') userId: string,
+    @Param('folderPath') folderPath: string,
+  ) {
+    return this.snippetService.deleteFolder(
+      userId,
+      decodeURIComponent(folderPath),
+    );
+  }
+
+  @Patch('folders/:folderPath')
+  async renameFolder(
+    @User('id') userId: string,
+    @Param('folderPath') folderPath: string,
+    @Body() payload: { newPath: string },
+  ) {
+    try {
+      return await this.snippetService.renameFolder(
+        userId,
+        decodeURIComponent(folderPath),
+        payload.newPath,
+      );
+    } catch (error: any) {
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
+  }
+
   @Get()
   getUserSnippets(
     @User('id') userId: string,
@@ -37,6 +92,7 @@ export class SnippetController {
     @Query('languages') languages?: string,
     @Query('sortBy') sortBy?: string,
     @Query('favoritesOnly') favoritesOnly?: string,
+    @Query('folder') folder?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
@@ -54,6 +110,7 @@ export class SnippetController {
       languages: parsedLanguages,
       sortBy: (sortBy as any) || 'newest',
       favoritesOnly: isFavoritesOnly,
+      folder: folder || undefined,
       page: pageNum,
       limit: limitNum,
     });
@@ -83,7 +140,6 @@ export class SnippetController {
     return this.snippetService.deleteSnippet(userId, id);
   }
 
-  // Version endpoints
   @Get(':id/versions')
   getVersionHistory(@User('id') userId: number, @Param('id') id: string) {
     return this.versionService.getVersionHistory(id);
@@ -108,7 +164,6 @@ export class SnippetController {
     return this.versionService.restoreVersion(id, versionId, userId);
   }
 
-  // Sync endpoints
   @Post(':id/sync')
   syncSnippet(
     @User('id') userId: number,
@@ -155,7 +210,6 @@ export class SnippetController {
     );
   }
 
-  // Share endpoints
   @Post(':id/share')
   createShare(
     @User('id') userId: number,
@@ -192,7 +246,6 @@ export class SnippetController {
     return this.shareService.revokeAllShares(id, userId);
   }
 
-  // Batch operations
   @Delete()
   @HttpCode(200)
   bulkDelete(
@@ -223,6 +276,19 @@ export class SnippetController {
       userId,
       payload.snippets,
       payload.mergeDuplicates,
+    );
+  }
+
+  @Patch(':id/move-to-folder')
+  moveToFolder(
+    @User('id') userId: string,
+    @Param('id') snippetId: string,
+    @Body() payload: { folderPath: string },
+  ) {
+    return this.snippetService.moveToFolder(
+      userId,
+      snippetId,
+      payload.folderPath,
     );
   }
 }

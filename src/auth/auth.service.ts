@@ -1,5 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';import { PrismaService } from 'src/prisma/prisma.service';
-import { AuthDto } from './dto';
+import { Injectable, BadRequestException } from '@nestjs/common';import { PrismaService } from 'src/prisma/prisma.service';import { AuthDto } from './dto';
 import * as argon from 'argon2';
 import { PrismaClientKnownRequestError } from 'generated/prisma/internal/prismaNamespace';
 import { ForbiddenException } from '@nestjs/common/exceptions';
@@ -141,44 +140,40 @@ export class AuthService {
     const deviceName = this.deviceService.getDeviceNameFromUserAgent(userAgent);
     const refreshTokenHash = this.deviceService.hashToken(refresh_token);
 
-    // Check if device already exists for this user
-    const existingDevice = await this.prisma.device.findFirst({
+    // Use upsert to handle concurrent requests - avoids race condition on unique constraint
+    const isNewDevice = !(await this.prisma.device.findFirst({
       where: {
         userId,
         deviceHash,
       },
+    }));
+
+    const device = await (this.prisma as any).device.upsert({
+      where: {
+        deviceHash,
+      },
+      update: {
+        refreshTokenHash,
+        refreshToken: refresh_token,
+        lastUsedAt: new Date(),
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
+        isActive: true,
+      },
+      create: {
+        userId,
+        name: deviceName,
+        deviceHash,
+        refreshTokenHash,
+        refreshToken: refresh_token,
+        ipAddress,
+        userAgent,
+        isActive: true,
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
+      },
     });
 
-    let device;
-    if (existingDevice) {
-      // Update existing device
-      device = await this.prisma.device.update({
-        where: { id: existingDevice.id },
-        data: {
-          refreshTokenHash,
-          refreshToken: refresh_token,
-          lastUsedAt: new Date(),
-          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
-          isActive: true,
-        },
-      });
-    } else {
-      // Create new device - this is a new login
-      device = await this.prisma.device.create({
-        data: {
-          userId,
-          name: deviceName,
-          deviceHash,
-          refreshTokenHash,
-          refreshToken: refresh_token,
-          ipAddress,
-          userAgent,
-          isActive: true,
-          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
-        },
-      });
-
-      // Send email notification for new device
+    // Send email notification for new device
+    if (isNewDevice) {
       try {
         await this.mailerService.sendNewDeviceLoginNotification(
           email,

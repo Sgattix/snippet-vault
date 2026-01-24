@@ -35,6 +35,7 @@ model Snippet {
   code              String   @db.Text
   language          String
   category          String?
+  folder            String?  @default("Uncategorized")
   tags              SnippetTag[]
   isFavourite       Boolean? @default(false)
   authorid          Int
@@ -45,6 +46,9 @@ model Snippet {
   lastModifiedBy    Int      @default(0)
   syncStatus        String   @default("synced")
   conflictData      String?  @db.Text
+  
+  @@index([authorid])
+  @@index([folder])
 }
 
 model SnippetVersion {
