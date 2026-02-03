@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
-import { FolderTree } from "@/components/FolderTree";
-import { FolderBreadcrumb } from "@/components/FolderBreadcrumb";
-import SnippetList from "@/components/SnippetList";
-import SnippetPagination from "@/components/SnippetPagination";
+import { FolderTree } from "@/components/navigation/FolderTree";
+import { FolderBreadcrumb } from "@/components/navigation/FolderBreadcrumb";
+import SnippetList from "@/components/snippet-list/SnippetList";
+import SnippetPagination from "@/components/snippet-list/SnippetPagination";
 import { useFolderContext } from "@/context/FolderContext";
 import { useSnippetsContext } from "@/context/SnippetsContext";
 
@@ -26,14 +26,11 @@ export function SidebarPanel({
     <div
       className={cn(
         "lg:col-span-4 xl:col-span-3 border-r border-neutral-200 dark:border-neutral-800 transition-all duration-300",
-        isSidebarOpen ? "block" : "hidden lg:block"
+        isSidebarOpen ? "block" : "hidden lg:block",
       )}
     >
-      <div className="p-4 md:p-6 h-full lg:max-h-[calc(100vh-280px)] overflow-auto flex flex-col gap-6">
-        <FolderTree
-          onRefresh={onRefreshFolders}
-          className="border-b pb-4"
-        />
+      <div className="p-4 md:p-6 h-full overflow-y-auto flex flex-col gap-6">
+        <FolderTree onRefresh={onRefreshFolders} className="border-b pb-4" />
 
         {/* Breadcrumb */}
         <FolderBreadcrumb
@@ -43,10 +40,7 @@ export function SidebarPanel({
         />
 
         {/* Snippet List */}
-        <SnippetList
-          selectedId={selectedId}
-          onSelect={onSelectSnippet}
-        />
+        <SnippetList selectedId={selectedId} onSelect={onSelectSnippet} />
         <SnippetPagination
           currentPage={currentPage}
           totalPages={totalPages}

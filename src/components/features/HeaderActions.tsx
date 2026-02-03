@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { KeyboardShortcutsDialog } from "@/components/dialogs/KeyboardShortcutsDialog";
 import { SyncStatusBadge } from "@/components/SyncStatusIndicator";
-import { ImportExportMenu } from "@/components/ImportExportMenu";
+import { ImportExportMenu } from "@/components/features/ImportExportMenu";
 import { UserMenu } from "@/components/UserMenu";
 import { Session } from "next-auth";
 

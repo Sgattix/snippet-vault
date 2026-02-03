@@ -1,4 +1,4 @@
-import Header from "@/components/Header";
+import Header from "@/components/navigation/Header";
 import { HomeIcon } from "lucide-react";
 import Link from "next/dist/client/link";
 
@@ -8,7 +8,7 @@ export const metadata = {
 };
 
 function VerifyEmailLayout({ children }: { children: React.ReactNode }) {
-    return (
+  return (
     <div className="min-h-screen bg-neutral-900 text-white w-full flex flex-col justify-center">
       <main className="w-full max-w-2xl p-6 block mx-auto">
         <Header>
@@ -21,7 +21,7 @@ function VerifyEmailLayout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
     </div>
-    );
+  );
 }
 
 export default VerifyEmailLayout;

@@ -1,23 +1,23 @@
 "use client";
 
 import { useRef, useCallback } from "react";
-import SnippetForm from "@/components/SnippetForm";
+import SnippetForm from "@/components/snippet-form/SnippetForm";
 import { useSnippetsContext } from "@/context/SnippetsContext";
 import { useFolderContext } from "@/context/FolderContext";
 import { useUIState } from "@/context/UIStateContext";
 import Shortcuts from "@/components/Shortcuts";
-import Header from "@/components/Header";
+import Header from "@/components/navigation/Header";
 import { useSession } from "next-auth/react";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { MoveToFolderDialog } from "@/components/dialogs/MoveToFolderDialog";
 import { useSnippetSelection } from "@/hooks/useSnippetSelection";
 import { useResponsiveSidebar } from "@/hooks/useResponsiveSidebar";
 import { useImportExportFile } from "@/hooks/useImportExportFile";
-import { HeaderActions } from "@/components/HeaderActions";
-import { ActionsBar } from "@/components/ActionsBar";
-import { SidebarPanel } from "@/components/SidebarPanel";
+import { HeaderActions } from "@/components/features/HeaderActions";
+import { ActionsBar } from "@/components/features/ActionsBar";
+import { SidebarPanel } from "@/components/navigation/SidebarPanel";
 import { MainContent } from "@/components/dialogs/MainContent";
-import { BottomNavigation } from "@/components/BottomNavigation";
+import { BottomNavigation } from "@/components/navigation/BottomNavigation";
 import { TabContent } from "@/components/TabContent";
 import { MobileSettings } from "@/components/MobileSettings";
 import { cn } from "@/lib/utils";
@@ -66,7 +66,7 @@ function HomeContent() {
           break;
       }
     },
-    [isFormOpen, openForm, closeForm, selectSnippet, navigateDown, navigateUp]
+    [isFormOpen, openForm, closeForm, selectSnippet, navigateDown, navigateUp],
   );
 
   useKeyboardShortcuts({
@@ -155,9 +155,7 @@ function HomeContent() {
           </div>
         </div>
 
-        {/* Mobile Content Area */}
         <div className="flex-1 overflow-y-auto">
-          {/* Snippets Tab */}
           <TabContent tabId="snippets" className="h-full">
             <div className="p-4 lg:pb-24">
               <SidebarPanel
@@ -169,7 +167,6 @@ function HomeContent() {
             </div>
           </TabContent>
 
-          {/* Editor Tab */}
           <TabContent tabId="editor" className="h-full">
             <div className="p-4 pb-24">
               <MainContent
@@ -186,7 +183,7 @@ function HomeContent() {
         </div>
 
         {/* Bottom Navigation */}
-        <BottomNavigation 
+        <BottomNavigation
           onNewSnippet={() => openForm("new")}
           onImportExport={() => fileInputRef.current?.click()}
         />

@@ -1,6 +1,6 @@
 // Snippet List Components
 export { default as SnippetList } from "../SnippetList";
-export { default as SnippetPagination } from "../SnippetPagination";
+export { default as SnippetPagination } from "./SnippetPagination";
 
 // Sub-components
 export { SnippetListContent } from "./SnippetListContent";

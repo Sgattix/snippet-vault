@@ -2,10 +2,10 @@
 
 import { useSnippetsContext } from "@/context/SnippetsContext";
 import { useUIState } from "@/context/UIStateContext";
-import { SnippetListSkeleton } from "./SkeletonLoader";
-import { SnippetListHeader } from "./snippet-list/SnippetListHeader";
-import { SnippetListEmptyState } from "./snippet-list/SnippetListEmptyState";
-import { SnippetListContent } from "./snippet-list/SnippetListContent";
+import { SnippetListSkeleton } from "@/components/SkeletonLoader";
+import { SnippetListHeader } from "@/components/snippet-list/SnippetListHeader";
+import { SnippetListEmptyState } from "@/components/snippet-list/SnippetListEmptyState";
+import { SnippetListContent } from "@/components/snippet-list/SnippetListContent";
 import { useFilteredSnippetsList } from "@/hooks/useFilteredSnippetsList";
 import { useResponsiveSelection } from "@/hooks/useResponsiveSidebar";
 
@@ -21,19 +21,15 @@ export default function SnippetList({
   const { isLoading, searchQuery } = useSnippetsContext();
   const { viewMode, setViewMode, setIsSidebarOpen } = useUIState();
   const folderFilteredSnippets = useFilteredSnippetsList();
-  
-  const handleSelectWithResponsive = useResponsiveSelection(
-    onSelect,
-    () => setIsSidebarOpen(false)
+
+  const handleSelectWithResponsive = useResponsiveSelection(onSelect, () =>
+    setIsSidebarOpen(false),
   );
 
   if (isLoading) {
     return (
       <div>
-        <SnippetListHeader
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-        />
+        <SnippetListHeader viewMode={viewMode} onViewModeChange={setViewMode} />
         <SnippetListSkeleton />
       </div>
     );
@@ -42,10 +38,7 @@ export default function SnippetList({
   if (folderFilteredSnippets?.length === 0) {
     return (
       <>
-        <SnippetListHeader
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-        />
+        <SnippetListHeader viewMode={viewMode} onViewModeChange={setViewMode} />
         <SnippetListEmptyState hasSearchQuery={!!searchQuery} />
       </>
     );
@@ -53,10 +46,7 @@ export default function SnippetList({
 
   return (
     <div>
-      <SnippetListHeader
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-      />
+      <SnippetListHeader viewMode={viewMode} onViewModeChange={setViewMode} />
       <SnippetListContent
         snippets={folderFilteredSnippets}
         selectedId={selectedId}

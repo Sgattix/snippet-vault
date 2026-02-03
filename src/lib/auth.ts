@@ -59,7 +59,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         } catch (error: any) {
           console.error("Auth error:", error);
 
-          // Check for email not verified (403 status + specific message)
           if (
             error.statusCode === 403 &&
             error.message?.toLowerCase().includes("not verified")
@@ -67,7 +66,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             throw new Error("email_not_verified");
           }
 
-          // Check for invalid credentials (401 or 403 with incorrect credentials)
           if (
             error.message?.includes("401") ||
             error.statusCode === 401 ||
@@ -76,7 +74,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             throw new Error("invalid_credentials");
           }
 
-          // Check for user not found (404)
           if (
             error.message?.includes("not found") ||
             error.statusCode === 404

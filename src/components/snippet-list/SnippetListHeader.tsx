@@ -1,4 +1,4 @@
-import SnippetSort from "../SnippetSort";
+import SnippetSort from "./SnippetSort";
 import { Button } from "@/components/ui/button";
 import { List, Grid3x3 } from "lucide-react";
 

@@ -7,30 +7,69 @@
 }
 
 body {
-  width: 350px;
-  min-height: 250px;
+  width: 380px;
+  min-height: 400px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: #333;
+}
+
+.view {
+  padding: 30px 20px;
   display: flex;
   flex-direction: column;
-  padding: 30px 20px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
 }
 
 h1 {
   color: white;
   font-size: 24px;
-  margin-bottom: 8px;
   text-align: center;
   font-weight: 700;
+  flex: 1;
+}
+
+.subtitle {
+  color: rgba(255, 255, 255, 0.9);
+  text-align: center;
+  font-size: 13px;
+  margin-bottom: 20px;
 }
 
 p {
   color: rgba(255, 255, 255, 0.9);
   text-align: center;
   font-size: 14px;
-  margin-bottom: 30px;
+  margin-bottom: 20px;
+}
+
+input {
+  background: rgba(255, 255, 255, 0.95);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  color: #333;
+  width: 100%;
+  transition: all 0.2s ease;
+}
+
+input:focus {
+  outline: none;
+  border-color: white;
+  background: white;
+}
+
+input::placeholder {
+  color: #999;
 }
 
 button {
@@ -45,6 +84,7 @@ button {
   cursor: pointer;
   transition: all 0.2s ease;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  width: 100%;
 }
 
 button:hover {
@@ -57,17 +97,130 @@ button:active {
   transform: translateY(0);
 }
 
-#addSnippet {
-  background: white;
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
 }
 
-#viewSnippets {
+.icon-btn {
+  width: auto;
+  min-width: 40px;
+  padding: 8px;
+  font-size: 16px;
+  margin: 0;
+}
+
+.primary-btn {
+  background: white;
+  color: #667eea;
+}
+
+.secondary-btn {
   background: rgba(255, 255, 255, 0.2);
   color: white;
   border: 2px solid white;
 }
 
-#viewSnippets:hover {
+.secondary-btn:hover {
   background: rgba(255, 255, 255, 0.3);
   color: white;
+}
+
+.folder-select {
+  margin-bottom: 20px;
+}
+
+.folder-select label {
+  display: block;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.folder-select select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.95);
+  color: #333;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.folder-select select:focus {
+  outline: none;
+  border-color: white;
+  background: white;
+}
+
+.stats {
+  margin-top: 20px;
+  padding: 15px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  color: white;
+  font-size: 13px;
+  text-align: center;
+}
+
+.error {
+  color: #ff6b6b;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  text-align: center;
+  margin-top: 10px;
+  display: none;
+}
+
+.error.show {
+  display: block;
+}
+
+.link-text {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.link-text a {
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid white;
+}
+
+.link-text a:hover {
+  opacity: 0.8;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid rgba(255, 255, 255, 0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 20px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+#loadingView {
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+}
+
+#loadingView p {
+  color: white;
+  font-size: 14px;
 }

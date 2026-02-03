@@ -2,10 +2,10 @@
 
 import { useSnippetsContext } from "@/context/SnippetsContext";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { SnippetEditorHeader } from "./snippet-editor/SnippetEditorHeader";
-import { SnippetEditorActions } from "./snippet-editor/SnippetEditorActions";
-import { SnippetEditorEmptyState } from "./snippet-editor/SnippetEditorEmptyState";
-import { SnippetEditorContent } from "./snippet-editor/SnippetEditorContent";
+import { SnippetEditorHeader } from "@/components/snippet-editor/SnippetEditorHeader";
+import { SnippetEditorActions } from "@/components/snippet-editor/SnippetEditorActions";
+import { SnippetEditorEmptyState } from "@/components/snippet-editor/SnippetEditorEmptyState";
+import { SnippetEditorContent } from "@/components/snippet-editor/SnippetEditorContent";
 import { useSnippetEditorState } from "@/hooks/useSnippetEditorState";
 import { useSnippetActions } from "@/hooks/useSnippetActions";
 
@@ -61,7 +61,9 @@ export default function SnippetEditor({
       <CardContent className="flex-1 p-0 overflow-hidden">
         <SnippetEditorContent
           language={snippet.language}
-          code={editorState.isEditingInPlace ? editorState.editedCode : snippet.code}
+          code={
+            editorState.isEditingInPlace ? editorState.editedCode : snippet.code
+          }
           isEditing={editorState.isEditingInPlace}
           onCodeChange={editorState.setEditedCode}
         />

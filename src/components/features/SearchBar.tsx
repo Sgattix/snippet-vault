@@ -2,7 +2,7 @@
 
 import { Search, XIcon, X, Filter } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Badge } from "./ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSnippetsContext } from "@/context/SnippetsContext";
 

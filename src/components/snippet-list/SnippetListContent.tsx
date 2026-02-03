@@ -20,8 +20,8 @@ export function SnippetListContent({
   return (
     <div
       className={cn(
-        "max-h-[calc(100vh-280px)] overflow-y-auto pr-2",
-        viewMode === "grid" ? "grid grid-cols-2 gap-3" : "space-y-3"
+        "max-h-full pr-2 max-w-full",
+        viewMode === "grid" ? "grid grid-cols-2 gap-3" : "space-y-3",
       )}
     >
       {snippets.map((snippet) => (

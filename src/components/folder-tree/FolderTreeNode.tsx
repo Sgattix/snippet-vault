@@ -2,8 +2,7 @@
 
 import { ChevronRight, ChevronDown, Folder, FolderOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { FolderContextMenu } from '@/components/FolderContextMenu';
+import { FolderContextMenu } from "@/components/folder-tree/FolderContextMenu";
 import { useFolderContext } from '@/context/FolderContext';
 
 interface FolderNode {

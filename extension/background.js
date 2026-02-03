@@ -1,163 +1,194 @@
 // background.js - Service Worker for SnippetVault extension
 
+// Load configuration
+try {
+  importScripts('config.js');
+} catch (e) {
+  console.error('Failed to load config:', e);
+}
+
+const API_URL = (typeof CONFIG !== 'undefined' && CONFIG?.API_URL) || "http://localhost:3333";
+
 console.log("SnippetVault background script loaded");
+console.log("API URL:", API_URL);
 
 // Listen for messages from content scripts and popup
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   console.log("Message received:", request.action);
 
   if (request.action === "saveSnippet") {
-    console.log("Saving snippet:", request.data);
-    saveSnippet(request.data);
-    sendResponse({ success: true });
-  } else if (request.action === "getSnippets") {
-    console.log("Getting snippets");
-    getSnippets().then((snippets) => {
-      console.log("Snippets retrieved:", snippets);
-      sendResponse({ snippets: snippets });
-    });
+    handleSaveSnippet(request.data)
+      .then(() => sendResponse({ success: true }))
+      .catch((error) => sendResponse({ success: false, error: error.message }));
     return true; // Keep channel open for async response
-  } else if (request.action === "deleteSnippet") {
-    console.log("Deleting snippet:", request.id);
-    deleteSnippet(request.id);
-    sendResponse({ success: true });
-  } else if (request.action === "updateSnippet") {
-    console.log("Updating snippet:", request.data);
-    updateSnippet(request.data);
-    sendResponse({ success: true });
+  } else if (request.action === "getAuth") {
+    chrome.storage.local.get(["snippetvault_auth"], (result) => {
+      sendResponse(result.snippetvault_auth || null);
+    });
+    return true;
   }
 });
 
-// Store snippet in Chrome storage
-function saveSnippet(snippetData) {
-  console.log("saveSnippet called with:", snippetData);
+// Handle saving snippet to backend
+async function handleSaveSnippet(snippetData) {
+  const auth = await getStoredAuth();
 
-  chrome.storage.local.get(["snippetvault_snippets"], (result) => {
-    console.log("Current storage result:", result);
+  if (!auth || !auth.accessToken) {
+    throw new Error("Not authenticated");
+  }
 
-    const snippets = result.snippetvault_snippets || [];
-    console.log("Current snippets count:", snippets.length);
-
-    snippets.push(snippetData);
-    console.log("New snippets count:", snippets.length);
-
-    chrome.storage.local.set({ snippetvault_snippets: snippets }, () => {
-      console.log("Snippet saved to extension storage successfully");
-
-      // Send message to all tabs to sync to localStorage (if they're the Vercel site)
-      chrome.tabs.query({}, (tabs) => {
-        tabs.forEach((tab) => {
-          chrome.tabs
-            .sendMessage(tab.id, {
-              action: "saveSnippetToLocalStorage",
-              data: snippetData,
-            })
-            .catch(() => {
-              // Ignore errors if content script not loaded
-            });
-        });
-      });
-    });
+  const response = await fetch(`${API_URL}/snippets`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${auth.accessToken}`,
+    },
+    body: JSON.stringify(snippetData),
   });
-}
 
-// Retrieve all snippets
-function getSnippets() {
-  return new Promise((resolve) => {
-    chrome.storage.local.get(["snippetvault_snippets"], (result) => {
-      console.log("getSnippets storage result:", result);
-      const snippets = result.snippetvault_snippets || [];
-      console.log("Returning snippets:", snippets);
-      resolve(snippets);
-    });
-  });
-}
-
-// Delete a snippet by ID
-function deleteSnippet(id) {
-  chrome.storage.local.get(["snippetvault_snippets"], (result) => {
-    const snippets = result.snippetvault_snippets || [];
-    const filteredSnippets = snippets.filter((snippet) => snippet.id !== id);
-    chrome.storage.local.set({ snippetvault_snippets: filteredSnippets });
-  });
-}
-
-// Update a snippet
-function updateSnippet(snippetData) {
-  chrome.storage.local.get(["snippetvault_snippets"], (result) => {
-    const snippets = result.snippetvault_snippets || [];
-    const index = snippets.findIndex((s) => s.id === snippetData.id);
-    if (index !== -1) {
-      snippets[index] = { ...snippets[index], ...snippetData };
-      chrome.storage.local.set({ snippetvault_snippets: snippets });
+  if (response.status === 401) {
+    // Try to refresh token
+    const refreshed = await refreshAccessToken(auth.refreshToken);
+    if (refreshed) {
+      // Retry with new token
+      return handleSaveSnippet(snippetData);
+    } else {
+      throw new Error("Session expired");
     }
+  }
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || "Failed to save snippet");
+  }
+
+  return await response.json();
+}
+
+async function getStoredAuth() {
+  return new Promise((resolve) => {
+    chrome.storage.local.get(["snippetvault_auth"], (result) => {
+      resolve(result.snippetvault_auth || null);
+    });
   });
 }
 
-// Create context menu item
-chrome.contextMenus.create({
-  id: "saveSnippet",
-  title: "Save as Snippet",
-  contexts: ["selection"],
-});
+async function refreshAccessToken(refreshToken) {
+  if (!refreshToken) return null;
+
+  try {
+    const response = await fetch(`${API_URL}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+
+    if (!response.ok) return null;
+
+    const data = await response.json();
+
+    const currentAuth = await getStoredAuth();
+    const auth = {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token || refreshToken,
+      user: currentAuth?.user,
+    };
+
+    await chrome.storage.local.set({ snippetvault_auth: auth });
+    return auth;
+  } catch (error) {
+    console.error("Token refresh error:", error);
+    return null;
+  }
+}
+
+// Create context menu item for authenticated users only
+async function setupContextMenu() {
+  const auth = await getStoredAuth();
+
+  if (auth && auth.accessToken) {
+    chrome.contextMenus.create({
+      id: "saveSnippet",
+      title: "Save to SnippetVault",
+      contexts: ["selection"],
+    });
+  }
+}
 
 // Handle context menu click
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === "saveSnippet" && info.selectionText) {
-    const snippet = {
-      id: Date.now(),
-      title: "New Snippet",
-      description: "Captured from: " + new URL(tab.url).hostname,
-      code: info.selectionText,
-      language: "text",
-      tags: ["context-menu"],
-      category: "Web Snippets",
-      sourceUrl: tab.url,
-      createdAt: new Date().toISOString(),
-      isFavorite: false,
-    };
+    const auth = await getStoredAuth();
 
-    // Save to extension storage
-    await saveSnippetPromise(snippet);
-
-    // Try to sync to Vercel site if open
-    const allTabs = await chrome.tabs.query({});
-    const vercelTab = allTabs.find(
-      (t) =>
-        t.url.includes("snippet-vault-deploy") ||
-        t.url.includes("localhost:3000")
-    );
-
-    if (vercelTab) {
-      // Vercel site is open, sync immediately
-      chrome.tabs
-        .sendMessage(vercelTab.id, {
-          action: "saveSnippetToLocalStorage",
-          data: snippet,
-        })
-        .catch(() => {
-          console.log("Could not sync to Vercel site");
-        });
+    if (!auth || !auth.accessToken) {
+      // Show notification to log in
+      chrome.notifications.create({
+        type: "basic",
+        iconUrl: "/images/snippetvault_icon.png",
+        title: "SnippetVault",
+        message: "Please log in to save snippets",
+      });
+      return;
     }
 
-    // Show badge notification
-    chrome.action.setBadgeText({ text: "✓", tabId: tab.id });
-    chrome.action.setBadgeBackgroundColor({ color: "#667eea", tabId: tab.id });
-    setTimeout(() => {
-      chrome.action.setBadgeText({ text: "", tabId: tab.id });
-    }, 2000);
+    try {
+      const snippet = {
+        title: "Quick Capture",
+        description: `Captured from: ${new URL(tab.url).hostname}`,
+        code: info.selectionText,
+        language: "text",
+        tags: ["context-menu"],
+        folder: "Uncategorized",
+        isFavorite: false,
+      };
+
+      await handleSaveSnippet(snippet);
+
+      // Show success notification
+      chrome.action.setBadgeText({ text: "✓", tabId: tab.id });
+      chrome.action.setBadgeBackgroundColor({
+        color: "#667eea",
+        tabId: tab.id,
+      });
+
+      chrome.notifications.create({
+        type: "basic",
+        iconUrl: "/images/snippetvault_icon.png",
+        title: "SnippetVault",
+        message: "Snippet saved successfully!",
+      });
+
+      setTimeout(() => {
+        chrome.action.setBadgeText({ text: "", tabId: tab.id });
+      }, 2000);
+    } catch (error) {
+      console.error("Error saving snippet:", error);
+
+      chrome.notifications.create({
+        type: "basic",
+        iconUrl: "/images/snippetvault_icon.png",
+        title: "SnippetVault",
+        message: `Error: ${error.message}`,
+      });
+    }
   }
 });
 
-// Helper function to save snippet (promisified)
-function saveSnippetPromise(snippetData) {
-  return new Promise((resolve) => {
-    saveSnippet(snippetData);
-    resolve();
-  });
-}
+// Listen for auth changes to update context menu
+chrome.storage.onChanged.addListener((changes, namespace) => {
+  if (namespace === "local" && changes.snippetvault_auth) {
+    // Remove and recreate context menu
+    chrome.contextMenus.removeAll(() => {
+      setupContextMenu();
+    });
+  }
+});
 
 // Initialize extension on install
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async () => {
   console.log("SnippetVault extension installed!");
+  await setupContextMenu();
 });
+
+// Setup context menu on startup
+setupContextMenu();

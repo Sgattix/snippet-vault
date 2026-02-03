@@ -1,203 +1,275 @@
-// contentScript.js - Main content script for SnippetManager extension
+// contentScript.js - Content script for SnippetVault extension
 
-const VERCEL_DOMAIN =
-  "snippet-vault-deploy-poy5d7jrn-sgattixs-projects.vercel.app";
-const STORAGE_KEY = "snippetvault_snippets";
+console.log("SnippetVault content script loaded");
 
-console.log("SnippetVault content script loaded on:", window.location.hostname);
+// Create floating toolbar for snippet capture
+let toolbar = null;
+let isAuthenticated = false;
+let cachedSelection = "";
 
-// Listen for messages from background script
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  console.log("Content script received message:", request.action);
+// Check auth status
+chrome.runtime.sendMessage({ action: "getAuth" }, (auth) => {
+  isAuthenticated = !!(auth && auth.accessToken);
+  if (isAuthenticated) {
+    initToolbar();
+  }
+});
 
-  if (request.action === "saveSnippetToLocalStorage") {
-    // Save snippet to window.localStorage if on Vercel site
-    if (isVercelSite()) {
-      console.log("Saving to Vercel site localStorage:", request.data);
-      saveToLocalStorage(request.data);
-      sendResponse({ success: true, location: "localStorage" });
-    } else {
-      console.log("Not on Vercel site, skipping localStorage save");
-      sendResponse({ success: true, location: "skipped" });
-    }
-  } else if (request.action === "syncFromExtensionStorage") {
-    // Sync from extension storage to localStorage on Vercel site
-    if (isVercelSite()) {
-      console.log("Syncing from extension storage to localStorage");
-      syncFromExtensionStorage();
-      sendResponse({ success: true });
-    } else {
-      sendResponse({ success: false });
+// Listen for auth changes
+chrome.storage.onChanged.addListener((changes, namespace) => {
+  if (namespace === "local" && changes.snippetvault_auth) {
+    const auth = changes.snippetvault_auth.newValue;
+    isAuthenticated = !!(auth && auth.accessToken);
+
+    if (isAuthenticated && !toolbar) {
+      initToolbar();
+    } else if (!isAuthenticated && toolbar) {
+      removeToolbar();
     }
   }
 });
 
-// Check if current page is the Vercel site
-function isVercelSite() {
-  return (
-    window.location.hostname === VERCEL_DOMAIN ||
-    window.location.hostname.includes("localhost:3000")
-  );
-}
+// Cache selection before toolbar click clears it
+document.addEventListener("selectionchange", () => {
+  const selection = window.getSelection();
+  const text = selection ? selection.toString() : "";
+  cachedSelection = text.trim();
+});
 
-// Save snippet to window.localStorage
-function saveToLocalStorage(snippetData) {
-  try {
-    const snippets = getSnippetsFromLocalStorage();
-    snippets.push(snippetData);
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snippets));
-    console.log(
-      "Snippet saved to localStorage. Total snippets:",
-      snippets.length
-    );
-  } catch (error) {
-    console.error("Error saving to localStorage:", error);
-  }
-}
-
-// Get snippets from window.localStorage
-function getSnippetsFromLocalStorage() {
-  try {
-    const data = window.localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
-  } catch (error) {
-    console.error("Error reading from localStorage:", error);
-    return [];
-  }
-}
-
-// Sync snippets from extension storage to localStorage
-function syncFromExtensionStorage() {
-  chrome.runtime.sendMessage({ action: "getSnippets" }, (response) => {
-    if (response && response.snippets) {
-      console.log(
-        "Syncing",
-        response.snippets.length,
-        "snippets to localStorage"
-      );
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(response.snippets)
-      );
-    }
-  });
-}
-
-// When page loads, sync snippets if on Vercel site
-window.addEventListener("load", () => {
-  if (isVercelSite()) {
-    console.log("Page is Vercel site, syncing snippets");
-    syncFromExtensionStorage();
+function initToolbar() {
+  // Don't create toolbar on extension pages
+  if (window.location.protocol === "chrome-extension:") {
+    return;
   }
 
-  // Create a toolbar for snippet capture
+  // Remove existing toolbar if any
+  if (toolbar) {
+    removeToolbar();
+  }
+
   createSnippetToolbar();
-});
+}
 
-// Function to create floating toolbar for snippet capture
+function removeToolbar() {
+  if (toolbar) {
+    toolbar.remove();
+    toolbar = null;
+  }
+}
+
+// Create floating toolbar for snippet capture
 function createSnippetToolbar() {
-  const toolbar = document.createElement("div");
+  toolbar = document.createElement("div");
   toolbar.id = "snippetvault-toolbar";
   toolbar.style.cssText = `
-        position: fixed;
-        bottom: 20px;
-        right: 20px;
-        background: #667eea;
-        color: white;
-        padding: 10px 15px;
-        border-radius: 50px;
-        border: none;
-        cursor: pointer;
-        font-size: 14px;
-        font-weight: 600;
-        z-index: 10000;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        transition: all 0.2s ease;
-    `;
-  toolbar.textContent = "📌 Save Selection";
-  toolbar.title = "Save selected text as snippet";
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 12px 18px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 999999;
+    box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+    transition: all 0.3s ease;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    animation: slideInUp 0.5s ease forwards;
+  `;
 
+  toolbar.innerHTML = `
+    <span style="font-size: 18px;">📋</span>
+    <span>Save to Vault</span>
+  `;
+
+  toolbar.title = "Save selected text to SnippetVault";
+
+  toolbar.addEventListener("mousedown", (event) => {
+    event.preventDefault();
+  });
+
+  // Add hover effect
   toolbar.addEventListener("mouseenter", () => {
-    toolbar.style.background = "#764ba2";
-    toolbar.style.transform = "scale(1.05)";
+    toolbar.style.transform = "translateY(-4px) scale(1.05)";
+    toolbar.style.boxShadow = "0 6px 25px rgba(102, 126, 234, 0.5)";
   });
 
   toolbar.addEventListener("mouseleave", () => {
-    toolbar.style.background = "#667eea";
-    toolbar.style.transform = "scale(1)";
+    toolbar.style.transform = "translateY(0) scale(1)";
+    toolbar.style.boxShadow = "0 4px 20px rgba(102, 126, 234, 0.4)";
   });
 
-  toolbar.addEventListener("click", () => {
-    const selectedText = window.getSelection().toString();
-    if (selectedText.trim()) {
-      chrome.runtime.sendMessage(
-        {
-          action: "saveSnippet",
-          data: {
-            id: Date.now(),
-            title: "New Snippet from Web",
-            description: "Captured from: " + window.location.hostname,
-            code: selectedText,
-            language: "text",
-            tags: ["web-capture"],
-            category: "Web Snippets",
-            sourceUrl: window.location.href,
-            createdAt: new Date().toISOString(),
-            isFavorite: false,
-          },
-        },
-        (response) => {
-          if (response && response.success) {
-            showNotification("✅ Snippet saved!");
-          }
-        }
-      );
-    } else {
-      showNotification("⚠️ Please select some text first");
-    }
-  });
-
-  document.body.appendChild(toolbar);
-}
-
-// Show notification on page
-function showNotification(message) {
-  const notification = document.createElement("div");
-  notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: #667eea;
-        color: white;
-        padding: 15px 20px;
-        border-radius: 6px;
-        font-size: 14px;
-        z-index: 10001;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        animation: slideIn 0.3s ease;
-    `;
-  notification.textContent = message;
-  document.body.appendChild(notification);
+  toolbar.addEventListener("click", handleToolbarClick);
 
   // Add animation styles
   const style = document.createElement("style");
   style.textContent = `
-        @keyframes slideIn {
-            from {
-                transform: translateX(400px);
-                opacity: 0;
-            }
-            to {
-                transform: translateX(0);
-                opacity: 1;
-            }
-        }
-    `;
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(100px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes fadeOut {
+      from {
+        opacity: 1;
+      }
+      to {
+        opacity: 0;
+      }
+    }
+  `;
   document.head.appendChild(style);
+
+  document.body.appendChild(toolbar);
+}
+
+async function handleToolbarClick() {
+  const selectedText = cachedSelection || window.getSelection().toString();
+
+  if (!selectedText.trim()) {
+    showNotification("⚠️ Please select some text first", "warning");
+    return;
+  }
+
+  // Check auth status again
+  chrome.runtime.sendMessage({ action: "getAuth" }, async (auth) => {
+    if (!auth || !auth.accessToken) {
+      showNotification("🔒 Please log in to save snippets", "error");
+      return;
+    }
+
+    toolbar.style.opacity = "0.6";
+    toolbar.style.pointerEvents = "none";
+
+    try {
+      const response = await chrome.runtime.sendMessage({
+        action: "saveSnippet",
+        data: {
+          title: "Quick Capture",
+          description: `Captured from: ${(document.title || window.location.hostname).slice(0, 97) + "..."}`,
+          code: selectedText,
+          language: detectLanguage(selectedText),
+          tags: ["web-capture"],
+          folder: "Uncategorized",
+          isFavorite: false,
+        },
+      });
+
+      if (response && response.success) {
+        showNotification("✅ Snippet saved successfully!", "success");
+
+        // Clear selection
+        window.getSelection().removeAllRanges();
+      } else {
+        showNotification(
+          `❌ ${response.error || "Failed to save snippet"}`,
+          "error",
+        );
+      }
+    } catch (error) {
+      console.error("Error saving snippet:", error);
+      showNotification("❌ Failed to save snippet", "error");
+    } finally {
+      toolbar.style.opacity = "1";
+      toolbar.style.pointerEvents = "auto";
+    }
+  });
+}
+
+// Show notification on page
+function showNotification(message, type = "info") {
+  const notification = document.createElement("div");
+  notification.style.cssText = `
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: ${type === "success" ? "#4caf50" : type === "error" ? "#f44336" : "#667eea"};
+    color: white;
+    padding: 16px 24px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 1000000;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    animation: slideInRight 0.3s ease;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  `;
+  notification.textContent = message;
+
+  // Add animation styles
+  const style = document.createElement("style");
+  style.textContent = `
+    @keyframes slideInRight {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+
+  document.body.appendChild(notification);
 
   // Remove notification after 3 seconds
   setTimeout(() => {
-    notification.style.animation = "slideIn 0.3s ease reverse";
+    notification.style.animation = "slideInRight 0.3s ease reverse";
     setTimeout(() => notification.remove(), 300);
   }, 3000);
+}
+
+function detectLanguage(code) {
+  // Simple language detection based on keywords
+  if (
+    code.includes("function") ||
+    code.includes("const") ||
+    code.includes("let") ||
+    code.includes("=>")
+  ) {
+    return "javascript";
+  } else if (
+    code.includes("def ") ||
+    code.includes("import ") ||
+    code.includes("print(")
+  ) {
+    return "python";
+  } else if (code.includes("<?php") || code.includes("<?=")) {
+    return "php";
+  } else if (
+    (code.includes("<") && code.includes(">")) ||
+    code.includes("<!DOCTYPE")
+  ) {
+    return "html";
+  } else if (
+    code.includes("{") &&
+    (code.includes("px") || code.includes("color:"))
+  ) {
+    return "css";
+  } else if (
+    code.includes("SELECT") ||
+    code.includes("FROM") ||
+    code.includes("WHERE")
+  ) {
+    return "sql";
+  } else if (code.includes("package ") || code.includes("func ")) {
+    return "go";
+  } else if (code.includes("class ") && code.includes("public")) {
+    return "java";
+  }
+  return "text";
 }

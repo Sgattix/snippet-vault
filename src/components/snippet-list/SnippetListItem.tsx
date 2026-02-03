@@ -51,7 +51,7 @@ export function SnippetListItem({
       onToggleFavorite={onToggleFavorite}
       onMoveSuccess={onMoveSuccess}
       onCopy={() => {
-        navigator.clipboard.writeText('Copied!');
+        navigator.clipboard.writeText("Copied!");
       }}
     >
       <Card
@@ -61,11 +61,11 @@ export function SnippetListItem({
         )}
         onClick={onClick}
       >
-        <CardHeader className="py-3 border-b border-neutral-200 dark:border-neutral-600">
+        <CardHeader className="py-3 border-b border-neutral-200 dark:border-neutral-600 w-full">
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="text-base uppercase">{title}</CardTitle>
-              <CardDescription className="text-sm text-neutral-600 dark:text-neutral-400">
+              <CardDescription className="text-sm text-neutral-600 dark:text-neutral-400 max-w-48 truncate">
                 {description}
               </CardDescription>
             </div>

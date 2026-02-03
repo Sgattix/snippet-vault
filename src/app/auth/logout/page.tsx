@@ -1,5 +1,5 @@
 "use client";
-import Header from "@/components/Header";
+import Header from "@/components/navigation/Header";
 import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
 

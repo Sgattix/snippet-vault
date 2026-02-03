@@ -1,9 +1,3 @@
-/**
- * Server-side API client
- * Usato nel backend (authorize callback, etc)
- * NON usa getSession() perché è lato server
- */
-
 const API_BASE_URL = process.env.BACKEND_URL || "http://localhost:3333";
 
 export interface ApiErrorResponse {

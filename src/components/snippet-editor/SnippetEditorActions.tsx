@@ -1,13 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { Copy, EditIcon, BoltIcon, Trash2, Check, X } from "lucide-react";
-import { VersionHistory } from "../VersionHistory";
-import { ShareManagement } from "../ShareManagement";
+import { VersionHistory } from "../features/VersionHistory";
+import { ShareManagement } from "../features/ShareManagement";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 
 interface SnippetEditorActionsProps {
   snippetId: string;

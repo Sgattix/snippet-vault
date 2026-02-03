@@ -1,13 +1,47 @@
 <!DOCTYPE html>
 <html>
   <head>
+    <meta charset="UTF-8" />
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <h1>SnippetVault</h1>
-    <p>Manage your code snippets efficiently!</p>
-    <button id="addSnippet">+ Add Snippet</button>
-    <button id="viewSnippets">View All Snippets</button>
+    <div id="authView" class="view">
+      <h1>SnippetVault</h1>
+      <p>Please log in to continue</p>
+      <input type="email" id="email" placeholder="Email" />
+      <input type="text" id="username" placeholder="Username" />
+      <input type="password" id="password" placeholder="Password" />
+      <button id="loginBtn">Login</button>
+      <p class="link-text">Don't have an account? <a href="#" id="openApp">Sign up</a></p>
+      <div id="error" class="error"></div>
+    </div>
+
+    <div id="mainView" class="view" style="display: none;">
+      <div class="header">
+        <h1>SnippetVault</h1>
+        <button id="logoutBtn" class="icon-btn" title="Logout">🚪</button>
+      </div>
+      <p class="subtitle">Capture code snippets anywhere!</p>
+      
+      <div class="folder-select">
+        <label for="folderSelector">Save to folder:</label>
+        <select id="folderSelector">
+          <option value="Uncategorized">Uncategorized</option>
+        </select>
+      </div>
+
+      <button id="addSnippet" class="primary-btn">📋 Save Selection</button>
+      <button id="viewSnippets" class="secondary-btn">📂 Open Vault</button>
+      
+      <div id="stats" class="stats"></div>
+    </div>
+
+    <div id="loadingView" class="view" style="display: none;">
+      <div class="spinner"></div>
+      <p>Loading...</p>
+    </div>
+
+    <script src="config.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

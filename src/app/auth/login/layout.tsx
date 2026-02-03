@@ -1,4 +1,4 @@
-import Header from "@/components/Header";
+import Header from "@/components/navigation/Header";
 import { HomeIcon } from "lucide-react";
 import Link from "next/link";
 

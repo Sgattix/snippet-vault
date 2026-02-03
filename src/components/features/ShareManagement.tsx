@@ -89,10 +89,10 @@ export function ShareManagement({ snippetId, variant = "compact" }: ShareManagem
     }
   };
 
-  const handleCopyLink = (shareToken: string) => {
+  const handleCopyLink = async (shareToken: string) => {
     const shareUrl = `${window.location.origin}/snippets/share/${shareToken}`;
     try {
-      navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(shareUrl);
       setCopiedId(shareToken);
       setTimeout(() => setCopiedId(null), 2000);
       toast.success("Share link copied!");
@@ -234,6 +234,9 @@ export function ShareManagement({ snippetId, variant = "compact" }: ShareManagem
                         </div>
                         <div className="text-xs text-muted-foreground">
                           <p>Expires: {formatDate(share.expiresAt)}</p>
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          <p>{window.location.origin}/snippets/share/${share.shareToken}</p>
                         </div>
                       </div>
                       <div className="flex gap-1 w-full sm:w-auto">

@@ -1,4 +1,4 @@
-import SnippetEditor from "@/components/SnippetEditor";
+import SnippetEditor from "@/components/snippet-editor/SnippetEditor";
 
 interface MainContentProps {
   snippetId: string | null;

@@ -10,11 +10,11 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "./ui/sheet";
-import { SnippetFormFields } from "./snippet-form/SnippetFormFields";
-import { SnippetFormSelectors } from "./snippet-form/SnippetFormSelectors";
-import { SnippetFormTagsInput } from "./snippet-form/SnippetFormTagsInput";
-import { SnippetFormCodeEditor } from "./snippet-form/SnippetFormCodeEditor";
+} from "../ui/sheet";
+import { SnippetFormFields } from "./SnippetFormFields";
+import { SnippetFormSelectors } from "./SnippetFormSelectors";
+import { SnippetFormTagsInput } from "./SnippetFormTagsInput";
+import { SnippetFormCodeEditor } from "./SnippetFormCodeEditor";
 
 interface SnippetFormProps {
   isOpen: boolean;

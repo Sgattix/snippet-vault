@@ -1,6 +1,6 @@
 import { Plus, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import SearchBar from "@/components/SearchBar";
+import SearchBar from "@/components/features/SearchBar";
 
 interface ActionsBarProps {
   isSidebarOpen: boolean;
@@ -16,7 +16,7 @@ export function ActionsBar({
   return (
     <div className="p-4 md:p-6 border-b border-neutral-200 dark:border-neutral-800">
       <div className="flex flex-col gap-3 md:gap-4">
-        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+        <div className="flex flex-col sm:flex-row gap-3 items-start">
           <Button
             variant="outline"
             size="icon"
