@@ -20,6 +20,7 @@ import { MainContent } from "@/components/dialogs/MainContent";
 import { BottomNavigation } from "@/components/navigation/BottomNavigation";
 import { TabContent } from "@/components/TabContent";
 import { MobileSettings } from "@/components/MobileSettings";
+import { ExtensionPromoBanner } from "@/components/ExtensionPromoBanner";
 import { cn } from "@/lib/utils";
 
 function HomeContent() {
@@ -103,6 +104,11 @@ function HomeContent() {
               className="hidden"
             />
           </Header>
+
+          {/* Extension Promo Banner */}
+          <div className="px-6 pt-6">
+            <ExtensionPromoBanner />
+          </div>
 
           {/* Actions Bar */}
           <ActionsBar
