@@ -8,8 +8,9 @@ import {
   ContextMenuSeparator,
 } from '@/components/ui/context-menu';
 import { useState } from 'react';
-import { MoveToFolderDialog } from './dialogs/MoveToFolderDialog';
-import { FolderOpen, Copy, Trash2, Heart } from 'lucide-react';
+import { useRouter } from "next/navigation";
+import { MoveToFolderDialog } from "./dialogs/MoveToFolderDialog";
+import { FolderOpen, Copy, Trash2, Heart, Eye } from "lucide-react";
 
 interface SnippetContextMenuProps {
   snippetId: string;
@@ -35,14 +36,22 @@ export function SnippetContextMenu({
   children,
 }: SnippetContextMenuProps) {
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
+  const router = useRouter();
 
   return (
     <>
       <ContextMenu>
-        <ContextMenuTrigger asChild>
-          {children}
-        </ContextMenuTrigger>
-        <ContextMenuContent className='bg-neutral-50 dark:bg-neutral-900 text-black dark:text-white'>
+        <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+        <ContextMenuContent className="bg-neutral-50 dark:bg-neutral-900 text-black dark:text-white">
+          <ContextMenuItem
+            onClick={() => router.push(`/snippets/${snippetId}`)}
+          >
+            <Eye className="mr-2 h-4 w-4" />
+            View Snippet
+          </ContextMenuItem>
+
+          <ContextMenuSeparator />
+
           <ContextMenuItem onClick={() => setMoveDialogOpen(true)}>
             <FolderOpen className="mr-2 h-4 w-4" />
             Move to Folder
@@ -52,9 +61,9 @@ export function SnippetContextMenu({
 
           <ContextMenuItem onClick={onToggleFavorite}>
             <Heart
-              className={`mr-2 h-4 w-4 ${isFavorite ? 'fill-red-500 text-red-500' : ''}`}
+              className={`mr-2 h-4 w-4 ${isFavorite ? "fill-red-500 text-red-500" : ""}`}
             />
-            {isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
+            {isFavorite ? "Remove from Favorites" : "Add to Favorites"}
           </ContextMenuItem>
 
           <ContextMenuItem onClick={onCopy}>

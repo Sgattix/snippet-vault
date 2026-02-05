@@ -94,7 +94,7 @@ export function MoveToFolderDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='bg-neutral-50 dark:bg-neutral-900 text-black dark:text-white'>
+      <DialogContent className="bg-neutral-50 dark:bg-neutral-900 text-black dark:text-white">
         <DialogHeader>
           <DialogTitle>Move Snippet to Folder</DialogTitle>
           <DialogDescription>
@@ -110,7 +110,7 @@ export function MoveToFolderDialog({
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="dark:bg-neutral-800 bg-neutral-100">
                   <SelectItem value="Uncategorized">Uncategorized</SelectItem>
                   {folders.map((folder) => (
                     <SelectItem key={folder} value={folder}>
@@ -141,11 +141,11 @@ export function MoveToFolderDialog({
             size="sm"
             onClick={() => {
               setUseCustom(!useCustom);
-              setCustomFolder('');
+              setCustomFolder("");
             }}
             className="w-full"
           >
-            {useCustom ? 'Select existing folder' : 'Create new folder'}
+            {useCustom ? "Select existing folder" : "Create new folder"}
           </Button>
         </div>
 
@@ -158,7 +158,7 @@ export function MoveToFolderDialog({
             Cancel
           </Button>
           <Button onClick={handleMove} disabled={loading}>
-            {loading ? 'Moving...' : 'Move'}
+            {loading ? "Moving..." : "Move"}
           </Button>
         </div>
       </DialogContent>

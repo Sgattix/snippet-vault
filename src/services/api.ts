@@ -198,6 +198,7 @@ export const snippetApi = {
     return apiClient.get(`/snippets?${params.toString()}`);
   },
 
+  getById: (id: string) => apiClient.get(`/snippets/${id}`),
   create: (data: any) => apiClient.post("/snippets", data),
   update: (id: string, data: any) => apiClient.put(`/snippets/${id}`, data),
   delete: (id: string) => apiClient.delete(`/snippets/${id}`),

@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import LoginClient from "./LoginClient";
 
-export default function LoginPage({
+export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: { error?: string; reason?: string };
+  searchParams: Promise<{ error?: string; reason?: string }>;
 }) {
-  const callbackError = searchParams?.error;
-  const logoutReason = searchParams?.reason;
+  const param = await searchParams;
+  const callbackError = param?.error;
+  const logoutReason = param?.reason;
 
   return (
     <Suspense fallback={<div className="p-6">Loading...</div>}>
