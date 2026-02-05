@@ -1,5 +1,4 @@
-import { Body, Controller, Post, UseGuards, Headers, Ip } from '@nestjs/common';import { AuthService } from './auth.service';
-import { AuthDto } from './dto';
+import { Body, Controller, Post, UseGuards, Headers, Ip } from '@nestjs/common';import { AuthService } from './auth.service';import { AuthDto } from './dto';
 import { JwtGuard } from './guard';
 import { User } from './decorator';
 
@@ -21,18 +20,24 @@ export class AuthController {
   signin(
     @Body() dto: AuthDto,
     @Headers('user-agent') userAgent: string,
+    @Headers('x-forwarded-for') xForwardedFor: string,
+    @Headers('x-real-ip') xRealIp: string,
     @Ip() ipAddress: string,
   ) {
-    return this.authService.signIn(dto, userAgent, ipAddress);
+    const realIp = xForwardedFor?.split(',')[0].trim() || xRealIp || ipAddress;
+    return this.authService.signIn(dto, userAgent, realIp);
   }
 
   @Post('login')
   login(
     @Body() dto: AuthDto,
     @Headers('User-Agent') userAgent: string,
+    @Headers('x-forwarded-for') xForwardedFor: string,
+    @Headers('x-real-ip') xRealIp: string,
     @Ip() ipAddress: string,
   ) {
-    return this.authService.signIn(dto, userAgent, ipAddress);
+    const realIp = xForwardedFor?.split(',')[0].trim() || xRealIp || ipAddress;
+    return this.authService.signIn(dto, userAgent, realIp);
   }
 
   @Post('refresh')

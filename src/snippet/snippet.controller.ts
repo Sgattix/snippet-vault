@@ -1,5 +1,4 @@
-import {
-  Controller,
+import {  Controller,
   Get,
   Param,
   Patch,
@@ -114,6 +113,11 @@ export class SnippetController {
       page: pageNum,
       limit: limitNum,
     });
+  }
+
+  @Get(':id')
+  getSnippetById(@User('id') userId: number, @Param('id') id: string) {
+    return this.snippetService.getSnippetById(id);
   }
 
   @Post()

@@ -21,6 +21,7 @@ model User {
   refreshToken      String?   @db.Text // Deprecated: kept for backwards compatibility
   lastSyncedAt      DateTime  @default(now())
   exportedAt        DateTime?
+  folders           String?   @db.Text // JSON array of folder names
   snippetVersions   SnippetVersion[]
   sharedSnippets    SnippetShare[]
   devices           Device[]

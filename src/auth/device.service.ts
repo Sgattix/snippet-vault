@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';import { createHash } from 'crypto';
-
 export interface DeviceInfo {
   name: string;
   deviceHash: string;
@@ -23,7 +22,6 @@ export class DeviceService {
   getDeviceNameFromUserAgent(userAgent?: string): string {
     if (!userAgent) return 'Unknown Device';
 
-    // Simple parsing - can be extended with more sophisticated parsing
     if (userAgent.includes('Chrome')) {
       if (userAgent.includes('Mobile')) return 'Chrome Mobile';
       return 'Chrome';
@@ -38,7 +36,7 @@ export class DeviceService {
     if (userAgent.includes('Mac')) return 'Mac Device';
     if (userAgent.includes('Linux')) return 'Linux Device';
 
-    return 'Unknown Device';
+    return userAgent;
   }
 
   /**

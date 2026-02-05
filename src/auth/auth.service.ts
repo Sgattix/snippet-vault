@@ -1,5 +1,4 @@
-import { Injectable, BadRequestException } from '@nestjs/common';import { PrismaService } from 'src/prisma/prisma.service';import { AuthDto } from './dto';
-import * as argon from 'argon2';
+import { Injectable, BadRequestException } from '@nestjs/common';import { PrismaService } from 'src/prisma/prisma.service';import { AuthDto } from './dto';import * as argon from 'argon2';
 import { PrismaClientKnownRequestError } from 'generated/prisma/internal/prismaNamespace';
 import { ForbiddenException } from '@nestjs/common/exceptions';
 import { JwtService } from '@nestjs/jwt';
@@ -132,7 +131,6 @@ export class AuthService {
       expiresIn: '30d',
     });
 
-    // Generate device info
     const deviceHash = this.deviceService.generateDeviceHash(
       userAgent,
       ipAddress,
@@ -140,7 +138,6 @@ export class AuthService {
     const deviceName = this.deviceService.getDeviceNameFromUserAgent(userAgent);
     const refreshTokenHash = this.deviceService.hashToken(refresh_token);
 
-    // Use upsert to handle concurrent requests - avoids race condition on unique constraint
     const isNewDevice = !(await this.prisma.device.findFirst({
       where: {
         userId,
@@ -172,7 +169,6 @@ export class AuthService {
       },
     });
 
-    // Send email notification for new device
     if (isNewDevice) {
       try {
         await this.mailerService.sendNewDeviceLoginNotification(
@@ -183,7 +179,6 @@ export class AuthService {
         );
       } catch (error) {
         console.error('Failed to send new device notification email:', error);
-        // Don't fail auth if email fails
       }
     }
 

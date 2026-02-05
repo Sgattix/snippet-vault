@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';import { Snippet } from 'generated/prisma/client';import { PrismaService } from 'src/prisma/prisma.service';
+import { Injectable } from '@nestjs/common';
+import { Snippet } from 'generated/prisma/client';
+import { PrismaService } from 'src/prisma/prisma.service';
 import { SnippetDto } from './dto';
 @Injectable()
 export class SnippetService {
@@ -30,14 +32,14 @@ export class SnippetService {
     if (filters?.search) {
       const searchLower = filters.search.toLowerCase();
       where.OR = [
-        { title: { contains: searchLower, mode: 'insensitive' } },
-        { description: { contains: searchLower, mode: 'insensitive' } },
-        { language: { contains: searchLower, mode: 'insensitive' } },
+        { title: { contains: searchLower } },
+        { description: { contains: searchLower } },
+        { language: { contains: searchLower } },
         {
           tags: {
             some: {
               tag: {
-                name: { contains: searchLower, mode: 'insensitive' },
+                name: { contains: searchLower },
               },
             },
           },
@@ -47,7 +49,7 @@ export class SnippetService {
 
     // Add language filter
     if (filters?.languages && filters.languages.length > 0) {
-      where.language = { in: filters.languages, mode: 'insensitive' };
+      where.language = { in: filters.languages };
     }
 
     // Add favorites filter
@@ -443,16 +445,42 @@ export class SnippetService {
     const userId_num =
       typeof userId === 'string' ? parseInt(userId, 10) : userId;
 
+    // Get user's declared folders
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId_num },
+      select: { folders: true },
+    });
+
+    let declaredFolders: string[] = [];
+    if (user?.folders) {
+      try {
+        declaredFolders = JSON.parse(user.folders);
+      } catch {
+        declaredFolders = [];
+      }
+    }
+
     const snippets = await this.prisma.snippet.findMany({
       where: { authorid: userId_num },
       select: { folder: true },
       distinct: ['folder'],
     });
 
-    const folders = snippets.map((s) => s.folder).filter(Boolean);
-    const uniqueFolders = Array.from(new Set(folders));
+    const snippetFolders = snippets.map((s) => s.folder).filter(Boolean);
 
-    // Build folder hierarchy
+    const allFolders = Array.from(
+      new Set([...declaredFolders, ...snippetFolders]),
+    );
+
+    const hasUncategorized = snippets.some(
+      (s) => !s.folder || s.folder === 'Uncategorized',
+    );
+
+    const uniqueFolders = allFolders.filter((f) => f && f !== 'Uncategorized');
+    if (hasUncategorized) {
+      uniqueFolders.unshift('Uncategorized');
+    }
+
     const folderTree: any = {};
     uniqueFolders.forEach((folder) => {
       const parts = (folder || 'Uncategorized').split('/');
@@ -480,27 +508,41 @@ export class SnippetService {
   }
 
   async createFolder(userId: string | number, folderPath: string) {
-    // This is more of a logical operation - folders are created when snippets are assigned
-    // But we can validate that the folder path doesn't already exist
     const userId_num =
       typeof userId === 'string' ? parseInt(userId, 10) : userId;
 
-    const exists = await this.prisma.snippet.findFirst({
-      where: {
-        authorid: userId_num,
-        folder: folderPath,
-      },
+    // Get user's current folders
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId_num },
+      select: { folders: true },
     });
 
-    if (exists) {
+    let folders: string[] = [];
+    if (user?.folders) {
+      try {
+        folders = JSON.parse(user.folders);
+      } catch {
+        folders = [];
+      }
+    }
+
+    // Check if folder already exists
+    if (folders.includes(folderPath)) {
       return {
         message: `Folder "${folderPath}" already exists`,
         folder: folderPath,
       };
     }
 
+    // Add new folder
+    folders.push(folderPath);
+    await this.prisma.user.update({
+      where: { id: userId_num },
+      data: { folders: JSON.stringify(folders) },
+    });
+
     return {
-      message: `Folder "${folderPath}" is ready to use. Assign snippets to it.`,
+      message: `Folder "${folderPath}" created successfully`,
       folder: folderPath,
     };
   }
@@ -573,14 +615,6 @@ export class SnippetService {
     const userId_num =
       typeof userId === 'string' ? parseInt(userId, 10) : userId;
 
-    const snippets = await this.prisma.snippet.findMany({
-      where: {
-        authorid: userId_num,
-        folder: folderPath,
-      },
-    });
-
-    // Move all snippets to Uncategorized (even if folder is empty, operation succeeds)
     const updated = await this.prisma.snippet.updateMany({
       where: {
         authorid: userId_num,
