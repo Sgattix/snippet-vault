@@ -1,0 +1,25 @@
+<svg viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <!-- Vault door background -->
+  <rect width="128" height="128" rx="20" fill="#1e1e1e" stroke="#007acc" stroke-width="2"/>
+  
+  <!-- Code brackets -->
+  <g fill="none" stroke="#007acc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left brackets -->
+    <path d="M 40 40 L 30 64 L 40 88"/>
+    <!-- Right brackets -->
+    <path d="M 88 40 L 98 64 L 88 88"/>
+  </g>
+  
+  <!-- Code lines in the middle -->
+  <g fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round">
+    <line x1="48" y1="50" x2="80" y2="50"/>
+    <line x1="48" y1="64" x2="75" y2="64"/>
+    <line x1="48" y1="78" x2="82" y2="78"/>
+  </g>
+  
+  <!-- Snippet folder icon (small) -->
+  <g fill="#ffd700" opacity="0.8">
+    <rect x="45" y="90" width="38" height="28" rx="2"/>
+    <path d="M 50 90 L 58 82 L 75 82 L 75 90"/>
+  </g>
+</svg>

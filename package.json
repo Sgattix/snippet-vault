@@ -1,0 +1,174 @@
+{
+  "name": "snippetvault",
+  "displayName": "SnippetVault",
+  "description": "SnippetVault is a professional code snippet manager that allows developers to quickly save, organize, and retrieve reusable code snippets. Think of a tool you use every day to avoid Googling \"how to debounce in JavaScript\" for the hundredth time, or to save that perfect regex you spent two hours writing.",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.108.1"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "icon": "",
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "snippetvault-container",
+          "title": "SnippetVault",
+          "icon": "resources/logo.svg"
+        }
+      ]
+    },
+    "views": {
+      "snippetvault-container": [
+        {
+          "id": "snippetvault-sidebar",
+          "name": "Snippets",
+          "type": "webview",
+          "icon": ""
+        },
+        {
+          "id": "snippetvault-detail",
+          "name": "Details",
+          "type": "webview",
+          "icon": ""
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "snippetvault.login",
+        "title": "SnippetVault: Login",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.signup",
+        "title": "SnippetVault: Sign Up",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.logout",
+        "title": "SnippetVault: Logout",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.createFromSelection",
+        "title": "SnippetVault: Create Snippet from Selection",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.openSnippet",
+        "title": "SnippetVault: Open Snippet",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.copySnippetCode",
+        "title": "SnippetVault: Copy Snippet Code",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.deleteSnippet",
+        "title": "SnippetVault: Delete Snippet",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.toggleFavorite",
+        "title": "SnippetVault: Toggle Favorite",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.searchSnippets",
+        "title": "SnippetVault: Search Snippets",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.createFolder",
+        "title": "SnippetVault: Create Folder",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.exportSnippets",
+        "title": "SnippetVault: Export Snippets",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.insertSnippet",
+        "title": "SnippetVault: Insert Snippet",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.setBackendUrl",
+        "title": "SnippetVault: Set Backend URL",
+        "category": "SnippetVault"
+      },
+      {
+        "command": "snippetvault.openSettings",
+        "title": "SnippetVault: Open Settings",
+        "category": "SnippetVault"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "snippetvault.createFromSelection",
+        "key": "ctrl+shift+s",
+        "mac": "cmd+shift+s",
+        "when": "editorHasSelection"
+      },
+      {
+        "command": "snippetvault.searchSnippets",
+        "key": "ctrl+k ctrl+s",
+        "mac": "cmd+k cmd+s"
+      }
+    ],
+    "configuration": {
+      "title": "SnippetVault",
+      "properties": {
+        "snippetvault.backendUrl": {
+          "type": "string",
+          "default": "https://snippet-api.sgattix.online",
+          "description": "Backend API URL for SnippetVault"
+        },
+        "snippetvault.autoSync": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically sync snippets in the background"
+        },
+        "snippetvault.syncInterval": {
+          "type": "number",
+          "default": 300000,
+          "description": "Sync interval in milliseconds (default: 5 minutes)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "webpack",
+    "watch": "webpack --watch",
+    "package": "webpack --mode production --devtool hidden-source-map",
+    "compile-tests": "tsc -p . --outDir out",
+    "watch-tests": "tsc -p . -w --outDir out",
+    "pretest": "npm run compile-tests && npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.108.1",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "22.x",
+    "typescript-eslint": "^8.54.0",
+    "eslint": "^9.39.2",
+    "typescript": "^5.9.3",
+    "ts-loader": "^9.5.4",
+    "webpack": "^5.104.1",
+    "webpack-cli": "^6.0.1",
+    "ajv": "^8.17.1",
+    "ajv-keywords": "^5.1.0",
+    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-electron": "^2.5.2",
+    "axios": "^1.6.0"
+  }
+}

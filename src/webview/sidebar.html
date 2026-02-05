@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';"
+    />
+    <title>SnippetVault</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: var(--vscode-foreground);
+        background-color: var(--vscode-sidebarBackground);
+        padding: 10px;
+        font-size: 13px;
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--vscode-sidebarSectionHeader-border);
+      }
+
+      .header h1 {
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .auth-section {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 12px;
+        padding: 10px;
+        background-color: var(--vscode-editorWidget-background);
+        border: 1px solid var(--vscode-sidebarSectionHeader-border);
+        border-radius: 4px;
+      }
+
+      .auth-section button {
+        padding: 6px;
+        background-color: var(--vscode-button-background);
+        color: var(--vscode-button-foreground);
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 12px;
+      }
+
+      .auth-section button:hover {
+        background-color: var(--vscode-button-hoverBackground);
+      }
+
+      .user-info {
+        padding: 8px;
+        background-color: var(--vscode-list-hoverBackground);
+        border-radius: 3px;
+        font-size: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .toolbar {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 10px;
+      }
+
+      .toolbar button {
+        flex: 1;
+        padding: 5px;
+        background-color: var(--vscode-button-background);
+        color: var(--vscode-button-foreground);
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 11px;
+      }
+
+      .toolbar button:hover {
+        background-color: var(--vscode-button-hoverBackground);
+      }
+
+      .explorer {
+        flex: 1;
+        overflow-y: auto;
+      }
+
+      .section-header {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--vscode-sidebarSectionHeader-foreground);
+        padding: 8px 6px;
+        margin-top: 8px;
+        margin-bottom: 4px;
+        border-bottom: 1px solid var(--vscode-sidebarSectionHeader-border);
+      }
+
+      .folder-item {
+        display: flex;
+        align-items: center;
+        padding: 6px 4px;
+        cursor: pointer;
+        user-select: none;
+        border-radius: 3px;
+        margin: 2px 0;
+      }
+
+      .folder-item:hover {
+        background-color: var(--vscode-list-hoverBackground);
+      }
+
+      .folder-item.drag-over {
+        background-color: var(--vscode-list-activeSelectionBackground);
+        border: 2px dashed var(--vscode-accentForeground);
+      }
+
+      .folder-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        font-size: 10px;
+        margin-right: 4px;
+      }
+
+      .folder-toggle.expanded {
+        transform: rotate(90deg);
+      }
+
+      .folder-name {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .snippet-tree {
+        margin-left: 8px;
+      }
+
+      .snippet-item {
+        display: flex;
+        align-items: center;
+        padding: 5px 6px;
+        margin: 2px 0;
+        background-color: var(--vscode-list-inactiveSelectionBackground);
+        border-left: 3px solid var(--vscode-accentForeground);
+        border-radius: 3px;
+        cursor: move;
+        user-select: none;
+        gap: 6px;
+      }
+
+      .snippet-item:hover {
+        background-color: var(--vscode-list-hoverBackground);
+      }
+
+      .snippet-icon {
+        font-size: 11px;
+      }
+
+      .snippet-content {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .snippet-title {
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .snippet-title.favorite {
+        color: var(--vscode-notificationCenterHeader-foreground);
+      }
+
+      .snippet-lang {
+        font-size: 10px;
+        color: var(--vscode-descriptionForeground);
+        margin-top: 2px;
+      }
+
+      .snippet-actions {
+        display: none;
+        gap: 3px;
+        flex-shrink: 0;
+      }
+
+      .snippet-item:hover .snippet-actions {
+        display: flex;
+      }
+
+      .snippet-action-btn {
+        padding: 2px 5px;
+        font-size: 9px;
+        background-color: var(--vscode-commandPalette-background);
+        color: var(--vscode-foreground);
+        border: 1px solid var(--vscode-commandPalette-border);
+        border-radius: 2px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .snippet-action-btn:hover {
+        background-color: var(--vscode-button-background);
+      }
+
+      .snippet-action-btn.danger:hover {
+        background-color: var(--vscode-inputValidation-errorBorder);
+      }
+
+      .empty-state {
+        padding: 20px;
+        text-align: center;
+        color: var(--vscode-descriptionForeground);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>SnippetVault</h1>
+    </div>
+
+    <div id="authSection" class="auth-section"></div>
+    <div id="contentSection" style="display: none">
+      <div class="toolbar">
+        <button onclick="newSnippet()">➕ New</button>
+        <button onclick="newFolder()">📁 Folder</button>
+        <button onclick="refreshData()">🔄 Refresh</button>
+      </div>
+      <div class="explorer" id="explorer"></div>
+    </div>
+
+    <script>
+      const vscode = acquireVsCodeApi();
+      let allSnippets = [];
+      let allFolders = [];
+      let expandedFolders = new Set();
+
+      window.addEventListener("message", (event) => {
+        const message = event.data;
+        if (message.command === "init") {
+          init(message);
+        }
+      });
+
+      function init(data) {
+        const authSection = document.getElementById("authSection");
+        const contentSection = document.getElementById("contentSection");
+
+        if (!data.user) {
+          authSection.innerHTML =
+            "<button onclick=\"sendCommand('login')\">Login</button><button onclick=\"sendCommand('signup')\">Sign Up</button>";
+          contentSection.style.display = "none";
+        } else {
+          authSection.innerHTML =
+            '<div class="user-info"><span>👤 ' +
+            (data.user.username || data.user.email) +
+            '</span><button style="padding: 4px 8px; font-size: 11px;" onclick="sendCommand(\'logout\')">Logout</button></div>';
+          contentSection.style.display = "block";
+          allSnippets = data.snippets || [];
+          allFolders = data.folders || [];
+          renderExplorer();
+        }
+      }
+
+      function renderExplorer() {
+        const explorer = document.getElementById("explorer");
+        let html = "";
+
+        const snippetsByFolder = {};
+        const unfolderSnippets = [];
+
+        allSnippets.forEach((snippet) => {
+          if (snippet.folder) {
+            if (!snippetsByFolder[snippet.folder])
+              snippetsByFolder[snippet.folder] = [];
+            snippetsByFolder[snippet.folder].push(snippet);
+          } else {
+            unfolderSnippets.push(snippet);
+          }
+        });
+
+        if (allFolders.length > 0) {
+          html += '<div class="section-header">Folders</div>';
+          allFolders.forEach((folder) => {
+            const isExpanded = expandedFolders.has(folder);
+            const folderSnippets = snippetsByFolder[folder] || [];
+            const escapedFolder = escapeHtml(folder);
+            html +=
+              '<div class="folder-item" data-folder="' +
+              escapedFolder +
+              '" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, \'' +
+              escapedFolder +
+              "')\">";
+            html +=
+              '<div class="folder-toggle ' +
+              (isExpanded ? "expanded" : "") +
+              '" onclick="toggleFolder(\'' +
+              escapedFolder +
+              "')\">▶</div>";
+            html +=
+              '<div class="folder-name">📁 ' +
+              escapedFolder +
+              " (" +
+              folderSnippets.length +
+              ")</div>";
+            html += "</div>";
+            if (isExpanded) {
+              html += '<div class="snippet-tree">';
+              folderSnippets.forEach((snippet) => {
+                html += renderSnippetItem(snippet);
+              });
+              html += "</div>";
+            }
+          });
+        }
+
+        if (unfolderSnippets.length > 0) {
+          if (allFolders.length > 0)
+            html += '<div class="section-header">Snippets</div>';
+          unfolderSnippets.forEach((snippet) => {
+            html += renderSnippetItem(snippet);
+          });
+        }
+
+        if (allSnippets.length === 0) {
+          html +=
+            '<div class="empty-state">No snippets yet. Create one to get started!</div>';
+        }
+
+        explorer.innerHTML = html;
+      }
+
+      function renderSnippetItem(snippet) {
+        const isFav = snippet.isFavourite ? "favorite" : "";
+        const star = snippet.isFavourite ? "★" : "";
+        const escapedTitle = escapeHtml(snippet.title);
+        const escapedLang = escapeHtml(snippet.language || "text");
+
+        return (
+          '<div class="snippet-item" draggable="true" ondragstart="handleDragStart(event, \'' +
+          snippet.id +
+          "')\" onclick=\"selectSnippet('" +
+          snippet.id +
+          "')\">" +
+          '<div class="snippet-icon">📄</div>' +
+          '<div class="snippet-content">' +
+          '<div class="snippet-title ' +
+          isFav +
+          '">' +
+          escapedTitle +
+          " " +
+          star +
+          "</div>" +
+          '<div class="snippet-lang">' +
+          escapedLang +
+          "</div>" +
+          "</div>" +
+          '<div class="snippet-actions">' +
+          '<button class="snippet-action-btn" onclick="editSnippet(event, \'' +
+          snippet.id +
+          "')\">Edit</button>" +
+          '<button class="snippet-action-btn" onclick="openSnippet(event, \'' +
+          snippet.id +
+          "')\">Open</button>" +
+          '<button class="snippet-action-btn" onclick="copySnippet(event, \'' +
+          snippet.id +
+          "')\">Copy</button>" +
+          '<button class="snippet-action-btn" onclick="insertSnippet(event, \'' +
+          snippet.id +
+          "')\">Insert</button>" +
+          '<button class="snippet-action-btn" onclick="toggleFav(event, \'' +
+          snippet.id +
+          "')\">⭐</button>" +
+          '<button class="snippet-action-btn danger" onclick="deleteSnippet(event, \'' +
+          snippet.id +
+          "')\">Delete</button>" +
+          "</div></div>"
+        );
+      }
+
+      function escapeHtml(text) {
+        const map = {
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        };
+        return String(text).replace(/[&<>"']/g, (m) => map[m]);
+      }
+
+      function selectSnippet(snippetId) {
+        sendCommand("selectSnippet", { snippetId });
+      }
+      function toggleFolder(folder) {
+        if (expandedFolders.has(folder)) {
+          expandedFolders.delete(folder);
+        } else {
+          expandedFolders.add(folder);
+        }
+        renderExplorer();
+      }
+      function editSnippet(e, snippetId) {
+        e.stopPropagation();
+        sendCommand("editSnippet", { snippetId });
+      }
+      function openSnippet(e, snippetId) {
+        e.stopPropagation();
+        sendCommand("openSnippet", { snippetId });
+      }
+      function copySnippet(e, snippetId) {
+        e.stopPropagation();
+        sendCommand("copySnippet", { snippetId });
+      }
+      function insertSnippet(e, snippetId) {
+        e.stopPropagation();
+        sendCommand("insertSnippet", { snippetId });
+      }
+      function toggleFav(e, snippetId) {
+        e.stopPropagation();
+        sendCommand("toggleFavorite", { snippetId });
+      }
+      function deleteSnippet(e, snippetId) {
+        e.stopPropagation();
+        const snippet = allSnippets.find((s) => s.id === snippetId);
+        sendCommand("deleteSnippet", {
+          snippetId,
+          title: snippet?.title || "this snippet",
+        });
+      }
+      function newSnippet() {
+        sendCommand("createSnippet");
+      }
+      function newFolder() {
+        sendCommand("createFolder");
+      }
+      function refreshData() {
+        sendCommand("refreshData");
+      }
+
+      function sendCommand(command, data = {}) {
+        vscode.postMessage({ command, ...data });
+      }
+
+      let draggedSnippetId = null;
+
+      function handleDragStart(event, snippetId) {
+        draggedSnippetId = snippetId;
+        event.dataTransfer.effectAllowed = "move";
+      }
+
+      function handleDragOver(event) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        event.currentTarget.classList.add("drag-over");
+      }
+
+      function handleDragLeave(event) {
+        event.currentTarget.classList.remove("drag-over");
+      }
+
+      function handleDrop(event, targetFolder) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.classList.remove("drag-over");
+
+        if (draggedSnippetId) {
+          sendCommand("moveToFolder", {
+            snippetId: draggedSnippetId,
+            folder: targetFolder,
+          });
+          draggedSnippetId = null;
+        }
+      }
+
+      // Request initial data
+      sendCommand("init");
+    </script>
+  </body>
+</html>
